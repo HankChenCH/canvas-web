@@ -1,0 +1,16 @@
+{
+    "name": "@hankchen/canvas-e2e",
+    "version": "0.1.0",
+    "private": true,
+    "description": "浏览器 e2e（不发布、不进构建产物管线）：Playwright 三引擎驱动 playground 冒烟",
+    "type": "module",
+    "scripts": {
+        "e2e": "playwright test",
+        "typecheck": "tsc --noEmit -p tsconfig.json"
+    },
+    "devDependencies": {
+        "@playwright/test": "~1.64.0",
+        "@types/node": "^26.6.2",
+        "typescript": "~5.9.3"
+    }
+}
