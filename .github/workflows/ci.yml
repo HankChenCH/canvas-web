@@ -58,3 +58,25 @@ jobs:
 
             - name: 各包构建（发布产物管线）
               run: pnpm -r build
+
+            # ---- 浏览器 e2e（spec 20261130-42ff 实现决策 8 / 工单 20261130-93df）----
+            # 官方两步接入（官方 GitHub Action 已归档废弃）：install --with-deps 装齐
+            # 三引擎浏览器与系统依赖；浏览器二进制不经缓存（官方口径：恢复耗时与下载
+            # 相当，且系统依赖本就不可缓存）
+            - name: 安装浏览器与系统依赖
+              working-directory: e2e
+              run: npx playwright install --with-deps
+
+            # 冒烟层 workers=1（官方 CI 建议）；像素层 workers 已在
+            # playwright.pixel.config.ts 内置 1
+            - name: 浏览器 e2e 冒烟层（三引擎）
+              working-directory: e2e
+              run: npx playwright test --workers=1
+
+            # 像素抽样层纯比对（-linux 基线已入库，见 git 历史「入库 CI Linux 像素
+            # 基线」提交）：三引擎各对照自己的独立基线，超容差即红。基线生成路径 =
+            # 一次性 bootstrap（已走完，run 46460326745）；runner 升级换执行环境时
+            # 按像素配置头注口径重新生成入库，不在常规步骤里带 --update-snapshots
+            - name: 像素抽样层（三引擎，独立基线比对）
+              working-directory: e2e
+              run: npx playwright test --config playwright.pixel.config.ts

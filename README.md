@@ -43,7 +43,7 @@ npm install @hankchen/canvas @hankchen/canvas-browser-renderer @hankchen/canvas-
 | Firefox | Playwright 构建 |
 | WebKit | Playwright 构建；以 WebKit build 作 Safari 近似验证（CI），非品牌版 Safari |
 
-验证计划（CI 接入后生效）：对三引擎跑 playground 功能冒烟与渲染像素抽样（每引擎独立基线）；「已验证」的最终口径以 CI 三引擎接入后的实际结果为准，接线完成前本表只声明验证框架。
+已验证（CI 持续承载）：GitHub Actions（ubuntu-latest）对上表三引擎跑 playground 功能冒烟与渲染像素抽样（每引擎独立基线）；引擎集合 = Playwright 配置的具名 projects（`chromium` / `firefox` / `webkit`），与上表矩阵行一一对应，任一引擎失败即 CI 红灯阻断合并（workflow：`.github/workflows/ci.yml`）。
 
 ### 构建目标
 
