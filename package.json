@@ -12,7 +12,8 @@
         "typecheck": "pnpm -r typecheck",
         "build": "pnpm -r build",
         "depcruise": "depcruise packages playground --config .dependency-cruiser.cjs",
-        "check:guardrails": "bash scripts/check-guardrails.sh"
+        "check:guardrails": "bash scripts/check-guardrails.sh",
+        "check:browser-baseline": "node scripts/check-browser-baseline.mjs"
     },
     "devDependencies": {
         "dependency-cruiser": "^18.4.0",

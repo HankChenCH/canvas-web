@@ -22,6 +22,43 @@
 npm install @hankchen/canvas @hankchen/canvas-browser-renderer @hankchen/canvas-editor @hankchen/canvas-editor-vue
 ```
 
+## 浏览器兼容
+
+### 最低版本线
+
+承诺下界以 Canvas2D `roundRect` 的引擎版本线为锚（组件 API 面中最晚可用的浏览器特性；数据源 MDN browser-compat-data）：
+
+| 浏览器 | 最低版本 |
+| --- | --- |
+| Chrome | 99+ |
+| Edge | 99+ |
+| Firefox | 112+ |
+| Safari | 16+ |
+
+### 已验证引擎矩阵
+
+| 引擎 | 验证载体 |
+| --- | --- |
+| Chromium | Playwright 构建（Edge 由 Chromium 覆盖声明） |
+| Firefox | Playwright 构建 |
+| WebKit | Playwright 构建；以 WebKit build 作 Safari 近似验证（CI），非品牌版 Safari |
+
+验证计划（CI 接入后生效）：对三引擎跑 playground 功能冒烟与渲染像素抽样（每引擎独立基线）；「已验证」的最终口径以 CI 三引擎接入后的实际结果为准，接线完成前本表只声明验证框架。
+
+### 构建目标
+
+与根目录 `.browserslistrc` 同源维护（playground 构建经 browserslist-to-esbuild 接线），漂移由 `pnpm check:browser-baseline` 检查：
+
+```text
+last 2 Chrome versions
+last 2 Edge versions
+last 2 Firefox versions
+last 2 Safari versions
+Firefox ESR
+```
+
+构建目标是随时间滚动的验证与转译范围，与上表固定的最低版本承诺线是两回事：前者决定 playground 构建针对哪些浏览器，后者是组件能力（`roundRect`）的下界承诺，不随构建基线漂移。
+
 ## 开发
 
 ```sh
