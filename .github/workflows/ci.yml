@@ -73,16 +73,10 @@ jobs:
               working-directory: e2e
               run: npx playwright test --workers=1
 
-            # 像素抽样层首跑生成 -linux 基线（spec 决策 3：基线仅在 CI 固定 Linux
-            # runner 生成与比对；--update-snapshots 对缺基线 = 生成并记通过），artifact
-            # 回收目验入库后本步转纯比对（--update-snapshots 移除，见工单 93df Progress）
-            - name: 像素抽样层（三引擎，首跑生成 Linux 基线）
+            # 像素抽样层纯比对（-linux 基线已入库，见 git 历史「入库 CI Linux 像素
+            # 基线」提交）：三引擎各对照自己的独立基线，超容差即红。基线生成路径 =
+            # 一次性 bootstrap（已走完，run 46460326745）；runner 升级换执行环境时
+            # 按像素配置头注口径重新生成入库，不在常规步骤里带 --update-snapshots
+            - name: 像素抽样层（三引擎，独立基线比对）
               working-directory: e2e
-              run: npx playwright test --config playwright.pixel.config.ts --update-snapshots
-
-            - name: 上传 Linux 像素基线（回收入库用）
-              uses: actions/upload-artifact@v4
-              with:
-                  name: linux-pixel-baselines
-                  path: e2e/tests/font-materialization.pixel.spec.ts-snapshots/*-linux.png
-                  if-no-files-found: error
+              run: npx playwright test --config playwright.pixel.config.ts
