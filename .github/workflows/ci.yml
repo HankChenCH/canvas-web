@@ -46,6 +46,10 @@ jobs:
             - name: 依赖红线校验
               run: pnpm depcruise
 
+            # README 浏览器兼容表格与基线同源（锚点常量 / .browserslistrc）：漂移即红
+            - name: 浏览器基线同源检查
+              run: pnpm check:browser-baseline
+
             - name: 各包类型检查
               run: pnpm -r typecheck
 
