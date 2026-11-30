@@ -75,9 +75,11 @@ const readSection = (readme, heading) => {
 };
 
 // 最低版本线表格：表头「| 浏览器 | 最低版本 |」，行「| Chrome | 99+ |」。
+// 引擎行重复即报错（rows 后写覆盖先写，「加新行忘删旧行」会无声绕过对账）。
 const readMinVersionTable = (section) => {
   if (section === null) return null;
   const rows = new Map();
+  const rowLines = new Map();
   let sawHeader = false;
   for (const line of section.split("\n")) {
     const cells = line.split("|").map((cell) => cell.trim());
@@ -87,7 +89,14 @@ const readMinVersionTable = (section) => {
       continue;
     }
     const version = /^(\d+)\+$/.exec(cells[2]);
-    if (sawHeader && cells[1] && version) rows.set(cells[1], Number(version[1]));
+    if (!sawHeader || !cells[1] || !version) continue;
+    if (rows.has(cells[1])) {
+      fail(
+        `README 最低版本线 ${cells[1]} 行重复，对账口径不明：两行分别为「${rowLines.get(cells[1])}」与「${line.trim()}」`,
+      );
+    }
+    rows.set(cells[1], Number(version[1]));
+    rowLines.set(cells[1], line.trim());
   }
   return sawHeader ? rows : null;
 };
@@ -125,7 +134,7 @@ if (readmeRaw === null) {
       }
     }
     for (const engine of minVersionTable.keys()) {
-      if (!(engine in (anchorMinVersions ?? {}))) {
+      if (!Object.hasOwn(anchorMinVersions ?? {}, engine)) {
         fail(`README 最低版本线多出锚点之外的引擎行：${engine}（锚点常量未声明，不得自行承诺）`);
       }
     }
