@@ -12,6 +12,9 @@ const BASE_URL = `http://localhost:${PORT}`
 
 export default defineConfig({
     testDir: './tests',
+    // 像素抽样层不进默认命令（spec 20261130-42ff 实现决策 3）：默认只跑冒烟层，
+    // 像素层经显式开关 playwright.pixel.config.ts（pnpm e2e:pixel）运行
+    testIgnore: '**/*.pixel.spec.ts',
     timeout: 60_000,
     expect: { timeout: 10_000 },
     reporter: [['list'], ['html', { open: 'never' }]],
