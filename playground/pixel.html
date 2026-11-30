@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>像素抽样重点页：字体物化</title>
+    <!-- e2e 像素抽样层专用页（spec 20261130-42ff 实现决策 5，工单 20261130-8016）：
+         仅服务 pnpm e2e:pixel，与编辑器主壳（index.html）互不影响；vite dev 直接按
+         入口供页，不进 build 产物管线（vite build 只收 index.html，与 e2e 成员同为
+         不发布面）。断言面 = canvas 元素截图（seam 1 黑盒），页面壳样式不进画面。 -->
+    <style>
+      body {
+          margin: 0;
+          background: #ffffff;
+      }
+      main {
+          padding: 0;
+      }
+      canvas {
+          display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main data-pixel-page>
+      <canvas data-pixel-canvas width="480" height="300">浏览器不支持 canvas</canvas>
+    </main>
+    <script type="module" src="/src/pixelKeyPage.ts"></script>
+  </body>
+</html>
