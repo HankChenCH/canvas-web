@@ -58,3 +58,31 @@ jobs:
 
             - name: 各包构建（发布产物管线）
               run: pnpm -r build
+
+            # ---- 浏览器 e2e（spec 20261130-42ff 实现决策 8 / 工单 20261130-93df）----
+            # 官方两步接入（官方 GitHub Action 已归档废弃）：install --with-deps 装齐
+            # 三引擎浏览器与系统依赖；浏览器二进制不经缓存（官方口径：恢复耗时与下载
+            # 相当，且系统依赖本就不可缓存）
+            - name: 安装浏览器与系统依赖
+              working-directory: e2e
+              run: npx playwright install --with-deps
+
+            # 冒烟层 workers=1（官方 CI 建议）；像素层 workers 已在
+            # playwright.pixel.config.ts 内置 1
+            - name: 浏览器 e2e 冒烟层（三引擎）
+              working-directory: e2e
+              run: npx playwright test --workers=1
+
+            # 像素抽样层首跑生成 -linux 基线（spec 决策 3：基线仅在 CI 固定 Linux
+            # runner 生成与比对；--update-snapshots 对缺基线 = 生成并记通过），artifact
+            # 回收目验入库后本步转纯比对（--update-snapshots 移除，见工单 93df Progress）
+            - name: 像素抽样层（三引擎，首跑生成 Linux 基线）
+              working-directory: e2e
+              run: npx playwright test --config playwright.pixel.config.ts --update-snapshots
+
+            - name: 上传 Linux 像素基线（回收入库用）
+              uses: actions/upload-artifact@v4
+              with:
+                  name: linux-pixel-baselines
+                  path: e2e/tests/font-materialization.pixel.spec.ts-snapshots/*-linux.png
+                  if-no-files-found: error
