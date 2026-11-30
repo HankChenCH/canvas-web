@@ -29,6 +29,44 @@ const BUBBLE_PAD_Y_PX = 3
 const BUBBLE_RADIUS_PX = 3
 const BUBBLE_GAP_PX = 6
 
+/** 已发过 roundRect 降级留痕的 ctx 实例（WeakSet 按实例记，非模块级布尔） */
+const roundRectWarnedCtxs = new WeakSet<object>()
+
+/**
+ * 往 ctx 追加圆角矩形闭合路径（气泡胶囊底）。roundRect 特性检测（spec
+ * 20261130-42ff 实现决策 6，CODING_STANDARDS 特性检测模式、ADR 0002 同精神）：
+ * 「为函数」必要条件单边判定——支持时走原生路径且零留痕；缺失时降级 arc 四弧
+ * 拼合（Canvas2D 极老基线原语）绘制等效闭合形状，并按 ctx 实例一次性
+ * console.warn 留痕缺失能力名，不无声吞掉。半径按原生 roundRect 语义钳到
+ * min(w, h)/2，降级与原生两径在边界输入下也等效。
+ */
+function traceRoundedRectPath(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number,
+): void {
+    if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, width, height, radius)
+        return
+    }
+    if (!roundRectWarnedCtxs.has(ctx)) {
+        roundRectWarnedCtxs.add(ctx)
+        console.warn(
+            '[canvas-editor-vue] ctx.roundRect 缺失：气泡圆角降级为 arc 四弧拼合（等效闭合形状）',
+        )
+    }
+    const r = Math.min(radius, width / 2, height / 2)
+    ctx.moveTo(x + r, y)
+    ctx.arc(x + width - r, y + r, r, -Math.PI / 2, 0) // 右上角，弧间由 arc 隐式直线连边
+    ctx.arc(x + width - r, y + height - r, r, 0, Math.PI / 2) // 右下角
+    ctx.arc(x + r, y + height - r, r, Math.PI / 2, Math.PI) // 左下角
+    ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5) // 左上角
+    ctx.closePath()
+}
+
 /**
  * 绘制画拉橡皮筋（供组合画笔复用：调用的前提是 ctx 已施加呈现变换）。
  * 无会话或零尺寸矩形（按下未动）零笔画。
@@ -65,7 +103,7 @@ export function drawCreateRubberBand(
     const boxY = y + height + BUBBLE_GAP_PX / zoom
     ctx.fillStyle = BUBBLE_BG
     ctx.beginPath()
-    ctx.roundRect(boxX, boxY, boxWidth, boxHeight, BUBBLE_RADIUS_PX / zoom)
+    traceRoundedRectPath(ctx, boxX, boxY, boxWidth, boxHeight, BUBBLE_RADIUS_PX / zoom)
     ctx.fill()
     ctx.fillStyle = BUBBLE_TEXT
     ctx.textBaseline = 'middle'
