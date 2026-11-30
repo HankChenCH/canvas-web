@@ -1,0 +1,9 @@
+{
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        // e2e 跑在浏览器与 Node 两侧（test 代码面向浏览器页面、global-setup 读文件系统）
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": ["node"]
+    },
+    "include": ["playwright.config.ts", "global-setup.ts", "tests/**/*.ts"]
+}
