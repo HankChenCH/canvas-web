@@ -1,0 +1,18 @@
+{
+    "name": "fixtures-full-assembly",
+    "version": "0.1.0",
+    "private": true,
+    "description": "全装配类型夹具（护栏腿 2，spec 20261201-ecbe）：Canvas2DBackend + Materializer + 字体注册 + 导出 API + EditorSession.attachContentBackend 装配链，只过 tsc 不执行渲染",
+    "type": "module",
+    "scripts": {
+        "typecheck": "tsc --noEmit -p tsconfig.json"
+    },
+    "dependencies": {
+        "@hankchen/canvas": "^2.1.0",
+        "@hankchen/canvas-browser-renderer": "workspace:*",
+        "@hankchen/canvas-editor": "workspace:*"
+    },
+    "devDependencies": {
+        "typescript": "~5.9.3"
+    }
+}

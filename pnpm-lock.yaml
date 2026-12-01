@@ -31,6 +31,22 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
+  fixtures/full-assembly:
+    dependencies:
+      '@hankchen/canvas':
+        specifier: ^2.1.0
+        version: 2.1.0
+      '@hankchen/canvas-browser-renderer':
+        specifier: workspace:*
+        version: link:../../packages/canvas-browser-renderer
+      '@hankchen/canvas-editor':
+        specifier: workspace:*
+        version: link:../../packages/canvas-editor
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
   packages/canvas-browser-renderer:
     dependencies:
       '@hankchen/canvas':

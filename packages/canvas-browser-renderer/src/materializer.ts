@@ -260,9 +260,9 @@ export class Materializer {
             if (ref.kind === 'font') {
                 this.backend.setFontFamily(ref.ref, await this.loaders.loadFont(ref.ref))
             } else if (ref.kind === 'qr') {
-                this.backend.setImage(qrImageSrc(ref.ref), await this.loaders.loadQr(ref.ref))
+                this.backend.putImage(qrImageSrc(ref.ref), await this.loaders.loadQr(ref.ref))
             } else {
-                this.backend.setImage(ref.ref, await this.loaders.loadImage(ref.ref))
+                this.backend.putImage(ref.ref, await this.loaders.loadImage(ref.ref))
             }
             entry = { status: 'done' }
         } catch (error) {

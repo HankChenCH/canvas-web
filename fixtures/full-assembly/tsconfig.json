@@ -1,0 +1,9 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        // 夹具是宿主形态代码：document/canvas/Image 等宿主类型可用——成员仓结构包
+        // 不加 DOM lib 的红线只约束包源码（tsconfig.base 注释），不约束宿主侧夹具
+        "lib": ["ES2022", "DOM", "DOM.Iterable"]
+    },
+    "include": ["src/**/*.ts"]
+}

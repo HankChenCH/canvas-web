@@ -86,7 +86,7 @@ function imageDoc(srcs: string[]): CanvasDoc {
 describe('Materializer：画布背景图引用收集（canvas-background 工单 04）', () => {
     it('背景图随 materialize 装载并回写后端（图层树之外的第二收集源）', async () => {
         const { backend } = fakeBackend()
-        const setImage = vi.spyOn(backend, 'setImage')
+        const putImage = vi.spyOn(backend, 'putImage')
         const { loaders, calls } = stubLoaders(async () => ({ width: 8, height: 8 }))
         const m = new Materializer(backend, { loaders })
 
@@ -100,7 +100,7 @@ describe('Materializer：画布背景图引用收集（canvas-background 工单 
         await flush()
 
         expect(m.state[imageResourceKey('/bg.png')]).toEqual({ status: 'done' })
-        expect(setImage).toHaveBeenCalledWith('/bg.png', { width: 8, height: 8 })
+        expect(putImage).toHaveBeenCalledWith('/bg.png', { width: 8, height: 8 })
         expect(calls.map(({ kind, ref }) => `${kind}:${ref}`)).toEqual(['loadImage:/bg.png'])
     })
 
@@ -140,7 +140,7 @@ describe('Materializer：画布背景图引用收集（canvas-background 工单 
 describe('Materializer：三类物化状态机 pending → done/failed', () => {
     it('图片/字体/QR 各经 pending 到 done，并按各自键回写后端', async () => {
         const { backend } = fakeBackend()
-        const setImage = vi.spyOn(backend, 'setImage')
+        const putImage = vi.spyOn(backend, 'putImage')
         const setFontFamily = vi.spyOn(backend, 'setFontFamily')
         const { loaders, calls } = stubLoaders(async (kind, ref) => {
             if (kind === 'loadFont') return `family-${ref}`
@@ -171,8 +171,8 @@ describe('Materializer：三类物化状态机 pending → done/failed', () => {
         })
         expect(m.pendingCount).toBe(0)
         // 回写面：图片/QR 进 images（QR 用 qr: 前缀键），字体进 fontFamilies
-        expect(setImage).toHaveBeenCalledWith('https://cdn.example.com/a.png', { width: 8, height: 8 })
-        expect(setImage).toHaveBeenCalledWith('qr:https://example.com/join', { width: 8, height: 8 })
+        expect(putImage).toHaveBeenCalledWith('https://cdn.example.com/a.png', { width: 8, height: 8 })
+        expect(putImage).toHaveBeenCalledWith('qr:https://example.com/join', { width: 8, height: 8 })
         expect(setFontFamily).toHaveBeenCalledWith('https://fonts.example.com/f.ttf', 'family-https://fonts.example.com/f.ttf')
         expect(calls.map(({ kind, ref }) => `${kind}:${ref}`)).toEqual([
             'loadImage:https://cdn.example.com/a.png',
@@ -183,7 +183,7 @@ describe('Materializer：三类物化状态机 pending → done/failed', () => {
 
     it('加载失败落 failed 并携带错误信息，不回写后端（保持占位）', async () => {
         const { backend } = fakeBackend()
-        const setImage = vi.spyOn(backend, 'setImage')
+        const putImage = vi.spyOn(backend, 'putImage')
         const { loaders } = stubLoaders(async () => {
             throw new Error('could not get remote file(https://cdn.example.com/404.png)')
         })
@@ -195,7 +195,7 @@ describe('Materializer：三类物化状态机 pending → done/failed', () => {
             status: 'failed',
             error: 'could not get remote file(https://cdn.example.com/404.png)',
         })
-        expect(setImage).not.toHaveBeenCalled()
+        expect(putImage).not.toHaveBeenCalled()
     })
 
     it('failed 再物化可重试（临时网络故障自愈），done/pending 恒不重发', async () => {
