@@ -21,6 +21,14 @@
             "types": "./src/property-panel/index.ts",
             "default": "./src/property-panel/index.ts"
         },
+        "./layer-panel": {
+            "types": "./src/layer-panel/index.ts",
+            "default": "./src/layer-panel/index.ts"
+        },
+        "./status-bar": {
+            "types": "./src/status-bar/index.ts",
+            "default": "./src/status-bar/index.ts"
+        },
         "./theme.css": "./src/theme.css"
     },
     "files": [
@@ -54,6 +62,16 @@
                 "types": "./dist/property-panel/index.d.ts",
                 "import": "./dist/property-panel.js",
                 "default": "./dist/property-panel.js"
+            },
+            "./layer-panel": {
+                "types": "./dist/layer-panel/index.d.ts",
+                "import": "./dist/layer-panel.js",
+                "default": "./dist/layer-panel.js"
+            },
+            "./status-bar": {
+                "types": "./dist/status-bar/index.d.ts",
+                "import": "./dist/status-bar.js",
+                "default": "./dist/status-bar.js"
             },
             "./theme.css": "./dist/theme.css",
             "./package.json": "./package.json"

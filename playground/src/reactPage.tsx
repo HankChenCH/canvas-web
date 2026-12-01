@@ -23,7 +23,10 @@ import './style.css'
 import {
     CanvasSurface,
     FONT_PICKER_KEY,
+    HelpDialog,
+    LayerPanel,
     PropertyPanel,
+    StatusBar,
     createRafScheduler,
     drawCreateRubberBand,
     drawSelectionGizmo,
@@ -91,6 +94,7 @@ function ReactPage(): ReactNode {
     const { theme, set } = useCnTheme()
     const { canUndo, canRedo } = useHistory(editor)
     const [docNote, setDocNote] = useState('demo：证书模板（与 vue 目验页同源 demoGraph）')
+    const [pendingCount, setPendingCount] = useState(0)
     const assemblyRef = useRef<Assembly | null>(null)
     useShortcuts(editor)
 
@@ -139,8 +143,11 @@ function ReactPage(): ReactNode {
         editor.setOverlayPainter(overlayPainter)
 
         const unsubscribes = [
-            // 物化就绪即补绘（资源图片异步装载）
-            materializer.subscribe(() => editor.invalidate('both')),
+            // 物化就绪即补绘（资源图片异步装载）+ 在途计数喂状态栏
+            materializer.subscribe(() => {
+                setPendingCount(materializer.pendingCount)
+                editor.invalidate('both')
+            }),
             // 文档变更 = 驱动物化补调度
             editor.subscribe((change) => {
                 if (change.scope !== 'doc') return
@@ -209,6 +216,9 @@ function ReactPage(): ReactNode {
                 </button>
             </header>
             <main className="react-stage">
+                {/* 图层面板（工票 bbc9）：图层新建/改名/排序/显隐/删除与模板表格
+                    表单，点选/悬停与画布双向联动 */}
+                <LayerPanel editor={editor} />
                 <CanvasSurface editor={editor} onReady={handleReady} />
                 {/* 属性面板（工票 af5f）：schema 驱动 16 字段，选中图层逐字段编辑
                     写回文档；字体清单缝 Provider 注入一次，面板字体控件同源消费 */}
@@ -216,6 +226,14 @@ function ReactPage(): ReactNode {
                     <PropertyPanel editor={editor} />
                 </FONT_PICKER_KEY.Provider>
             </main>
+            {/* 状态栏（工票 bbc9）：缩放控件/选中路径/坐标尺寸/schema 声明态组件内
+                直读；物化在途计数经渲染端订阅注入（Materializer 住 browser-renderer，
+                红线禁绑定包直连），动作读数 docNote 经宿主注入反馈段。资源/保存两段
+                待宿主接入打开/保存动作时接线（缺省隐藏）。 */}
+            <StatusBar editor={editor} pendingCount={pendingCount} feedback={docNote} />
+            {/* 快捷键帮助面板：⌘/ 入口随 useShortcuts 桥、状态栏「快捷键」段按钮随
+                StatusBar，双入口共享同一单例 open 态，宿主零键位代码 */}
+            <HelpDialog />
         </div>
     )
 }
