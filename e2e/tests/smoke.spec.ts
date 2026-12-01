@@ -179,8 +179,9 @@ const GEOMETRY_SEGMENT = '[data-geometry]'
 const SNAP_LINE = '[data-snap-line]'
 const CANVAS_WIDTH_FIELD = 'input[aria-label="宽"]'
 
-/** react 页菜单项场下限（面板＋ 5 项：文本/图片/二维码/表格/模板表） */
-const ADD_MENU_ITEM_COUNT_MIN = 4
+/** react 页菜单项场下限（面板＋ 5 项：文本/图片/二维码/表格/模板表，置灰项也
+ *  渲染——门态只禁用不摘除，ADD_MENU 恒 5 项） */
+const ADD_MENU_ITEM_COUNT_MIN = 5
 
 /** 等初始 fit 落定（react 页 fit 延帧是页面契约——装配时布局未稳态，见
  *  reactPage handleReady 注释）：标尺出现空档区主刻度即视口已按最终画布尺寸
@@ -378,7 +379,7 @@ test.describe('react 页冒烟', () => {
     test('吸附中间态：真实拖动途经吸附轴出对齐参考线，落点吸附到刻度', async ({ page }) => {
         await openReactEditor(page)
         // 供轴层 A 的左缘落在最远主刻度上（轴 = A 左缘），被拖层 B 起于近档主刻度
-        // ——两层落点都是标尺 DOM 读数，期望独立于实现；右上角贴角 QR 的轴
+        // ——两层落点都是标尺 DOM 读数，期望独立于实现；右下角贴角 QR 的轴
         // （x≈2288/2360/2432）只在拖动途中被 B 扫过（瞬时回显），落点位置 B 三点
         // 对它的最近距离都超出吸附窗，不参与落点命中
         const xTicks = await rulerScenesInRange(page, TOP_RULER, [2100, 2800])
