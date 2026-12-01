@@ -11,11 +11,14 @@
  * vue 页同语义，内核与 renderer 零改动。浮层组（查找/右键/文本编辑/标尺/参考
  * 线）与图层面板/状态栏随后续工票（fee5/bbc9）补齐挂载。
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-// 主题令牌单源（react 包镜像；样式副作用引入 = 包出口 theme.css）
+// 主题令牌单源（react 包镜像；样式副作用引入 = 包出口 theme.css）+ 宿主
+// tailwind 工具类（面板控件 anatomy 配方经 @source 扫描编译——vue 页 main.ts
+// 同源装载，令牌在前工具类在后）
 import '@hankchen/canvas-editor-react/theme.css'
+import './style.css'
 
 import {
     CanvasSurface,
@@ -32,7 +35,7 @@ import {
 } from '@hankchen/canvas-editor-react'
 import { Materializer, applyViewportTransform, canvasFontCssFamily, drawResourceMarkers } from '@hankchen/canvas-browser-renderer'
 import { createMeasureTextMeasurerFactory, decodeGraph } from '@hankchen/canvas'
-import { EditorSession, memoizeTextPolicies, type OverlayPainter, type UploadFile } from '@hankchen/canvas-editor'
+import { EditorSession, memoizeTextPolicies, type FontCatalogEntry, type OverlayPainter, type UploadFile } from '@hankchen/canvas-editor'
 
 import { GridBackdropBackend } from './gridBackdrop'
 import { DEMO_GRAPH_JSON } from './demoGraph'
@@ -92,11 +95,14 @@ function ReactPage(): ReactNode {
     useShortcuts(editor)
 
     // 字体清单切片（vue 页 provide FONT_PICKER_KEY 同语义）：entries 随 catalog
-    // 订阅联动（上传追加实时联动），上传动作接内核 uploadFont
-    const fontEntries = useSyncExternalStore(
-        (onChange) => editor.fontCatalog.subscribe(onChange),
-        () => editor.fontCatalog.entries,
-    )
+    // 订阅联动（上传追加实时联动），上传动作接内核 uploadFont。订阅走 useState
+    // 而非 useSyncExternalStore——内核 FontCatalog.entries 是每次访问展开新数组
+    // 的 getter（无稳定快照），外部 store 同步原语会以快照抖动陷入重渲染循环；
+    // 通知回调直带新清单（内核 notify 语义），setState 接线即快照（宿主页代码，
+    // 绑定包的 store 切片仍走 useSyncExternalStore 稳定引用面）
+    const [fontEntries, setFontEntries] = useState<readonly FontCatalogEntry[]>(() => editor.fontCatalog.entries)
+    useEffect(() => editor.fontCatalog.subscribe(setFontEntries), [])
+
     const fontPickerValue = useMemo<FontPickerContext>(
         () => ({ entries: fontEntries, canUpload: editor.canUpload, uploadFont: (file) => editor.uploadFont(file) }),
         [fontEntries],
