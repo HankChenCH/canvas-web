@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { EditorSession, type FrameScheduler } from '@hankchen/canvas-editor'
 
-import { useDoc } from '../../src/status-bar/useDoc'
+import { useDoc } from '../../src/shared/useDoc'
 import { textLayer } from '../../../canvas-editor/tests/support/fixtures'
 
 const nullScheduler: FrameScheduler = () => () => {}
