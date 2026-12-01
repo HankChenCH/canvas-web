@@ -17,6 +17,7 @@
         "check:theme-tokens": "node scripts/check-theme-tokens.mjs",
         "check:export-parity": "node scripts/check-export-parity.mjs",
         "check:fixture-sync": "node scripts/readme-fixture-sync.mjs --check",
+        "check:registry-type-guard": "bash scripts/registry-type-guard.sh registry",
         "readme-fixture-sync": "node scripts/readme-fixture-sync.mjs"
     },
     "devDependencies": {

@@ -122,3 +122,27 @@ jobs:
                   path: |
                       e2e/test-results/
                       e2e/playwright-report/
+
+    # registry 跨包类型互检——workspace pack 模式（PR/push 门，spec 20261201-ecbe
+    # 实现决策 4，工票 20261201-7903）：四个 workspace 包 build → pack tarball →
+    # 临时目录干净安装（overrides 钉 tarball，防 editor 对 renderer 的重写区间落回
+    # registry 旧版）→ 两腿夹具（README 最小用法 + 全装配）同一 tsc 命令；任一腿
+    # 类型错误即红，拦新改动引入的跨包类型缝隙于合并前。registry latest 模式
+    # （每日巡检）在 registry-type-guard.yml，不挂 PR 门
+    registry-type-guard:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: pnpm
+
+            - name: 安装依赖
+              run: pnpm install --frozen-lockfile
+
+            - name: 跨包类型互检（workspace pack 模式，两腿）
+              run: bash scripts/registry-type-guard.sh pack
