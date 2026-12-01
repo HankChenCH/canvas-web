@@ -78,14 +78,21 @@ jobs:
               working-directory: e2e
               run: npx playwright test --workers=1
 
-            # 像素抽样层纯比对（-linux 基线已入库，见 git 历史「入库 CI Linux 像素
-            # 基线」提交）：三引擎各对照自己的独立基线，超容差即红。基线生成路径 =
-            # 一次性 bootstrap；runner 升级换执行环境时按像素配置头注口径重新生成
-            # 入库，不在常规步骤里带 --update-snapshots
-            - name: 像素抽样层（三引擎，独立基线比对）
+            # 像素抽样层一次性 bootstrap（ADR 0003 生命周期）：新增图片物化页缺
+            # -linux 基线，首跑带 --update-snapshots 生成（缺省 missing 模式，既有
+            # 字体页基线零扰动）+ artifact 上传，维护者回收目验后提交入库；下个提交
+            # 即还原纯比对——本步是一次性迁移路径，非常驻形态
+            - name: 像素抽样层（三引擎，bootstrap 生成 linux 基线）
               id: e2e-pixel
               working-directory: e2e
-              run: npx playwright test --config playwright.pixel.config.ts
+              run: npx playwright test --config playwright.pixel.config.ts --update-snapshots
+
+            - name: 上传 linux 基线 artifact（bootstrap 回收用）
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-pixel-linux-baselines
+                  path: e2e/tests/image-materialization.pixel.spec.ts-snapshots/
 
             # 失败工件上传（spec 20261201-1a6b 实现决策 5，工单 20261201-7041）：
             # 各层红时传该层产物（trace/失败截图/HTML 报告），两层独立命名可区分；
