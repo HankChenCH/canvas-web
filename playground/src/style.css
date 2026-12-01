@@ -9,6 +9,7 @@
  */
 @import 'tailwindcss';
 @source '../../packages/canvas-editor-vue/src';
+@source '../../packages/canvas-editor-react/src';
 
 @theme inline {
     --color-cn-bg: var(--cn-bg);

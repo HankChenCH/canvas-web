@@ -54,6 +54,14 @@ jobs:
             - name: 浏览器基线同源检查
               run: pnpm check:browser-baseline
 
+            # 双绑定漂移护栏（spec 20261201-d840 护栏 a/b）：vue/react 两包出口面
+            # 对等清单与 theme.css 令牌同源，漂移即红
+            - name: 出口面对等清单检查
+              run: pnpm check:export-parity
+
+            - name: 主题令牌同源检查
+              run: pnpm check:theme-tokens
+
             - name: 各包类型检查
               run: pnpm -r typecheck
 

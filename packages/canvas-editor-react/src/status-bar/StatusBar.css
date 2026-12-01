@@ -1,0 +1,58 @@
+/* StatusBar 组件自有样式（vue 包 StatusBar.vue scoped 样式的镜像；react 包无
+   SFC scoped 面，随组件文件收口 .css 副作用引入——包形制 style.css 聚合归 FR-6
+   包形制工票，此处保持组件级文件）。主题令牌统一出自 theme.css（单源）：
+   .cn-statusbar 是枚举根类，夜间缺省与日间覆盖都由它供给，此处只 var() 消费 */
+.cn-statusbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background-color: var(--cn-bg);
+    color: var(--cn-muted);
+    font-size: 12px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+}
+
+.cn-statusbar__segment {
+    white-space: nowrap;
+}
+
+/* 缩放控件：触发钮沿用读数观感；弹层菜单归 DropdownMenu 底座（fixed 向上弹层） */
+.cn-statusbar__zoom-trigger {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.cn-statusbar__zoom-trigger:hover {
+    color: var(--cn-accent);
+}
+
+.cn-statusbar__help {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.cn-statusbar__help:hover {
+    color: var(--cn-accent);
+}
+
+.cn-statusbar__segment--pending {
+    color: var(--cn-accent);
+}
+
+.cn-statusbar__divider {
+    width: 1px;
+    height: 12px;
+    background: var(--cn-line);
+}

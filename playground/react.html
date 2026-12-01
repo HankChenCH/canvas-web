@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <title>canvas-editor-react 目验页</title>
+        <!-- react 目验页（spec 20261201-d840 FR-7，工单 20261201-65de）：多页入口先例
+             （image/pixel/qr 页同款，dev 服务器直出）；demo 文档与 vue 目验页同源
+             （同一 demoGraph 模块），对等目验逐项对照。页面壳样式内联于此，画布
+             chrome（面板令牌/主题）全部来自 @hankchen/canvas-editor-react/theme.css。 -->
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+            }
+            body {
+                background: #070d18;
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+            }
+            #react-root,
+            /* 页壳挂编辑器 chrome 根类（cn-props 令牌命名空间）：主题令牌全部消费
+               theme.css（react 包镜像单源），日/夜整组切换可见 */
+            .react-shell {
+                height: 100%;
+            }
+            #react-root {
+                display: flex;
+                flex-direction: column;
+            }
+            .react-shell {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                background: var(--cn-bg);
+                color: var(--cn-fg);
+            }
+            .react-bar {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 8px 14px;
+                border-bottom: 1px solid var(--cn-line);
+                background: var(--cn-bg-elevated);
+                color: var(--cn-fg);
+                font-size: 13px;
+            }
+            .react-bar strong {
+                color: var(--cn-fg);
+                font-size: 13px;
+            }
+            .react-bar .note {
+                color: var(--cn-muted);
+                font-family: 'IBM Plex Mono', ui-monospace, monospace;
+                font-size: 12px;
+            }
+            .react-bar .spacer {
+                flex: 1;
+            }
+            .react-bar button {
+                padding: 5px 12px;
+                border: 1px solid var(--cn-line-strong);
+                border-radius: 6px;
+                background: transparent;
+                color: var(--cn-fg-2);
+                font-size: 12px;
+                cursor: pointer;
+            }
+            .react-bar button:hover:not(:disabled) {
+                border-color: var(--cn-accent);
+                color: var(--cn-accent);
+            }
+            .react-bar button:disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+            .react-stage {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                /* 画布桌面底随主题（桌面是外观色；纸面是内容色不随主题） */
+                background: var(--cn-bg);
+            }
+            /* canvas-area：画布覆盖物（标尺/参考线/对齐浮条）的宿主级定位上下文
+               （工票 fee5 挂载契约同 vue 目验页）。覆盖物是 CanvasSurface 的兄弟
+               而非子元素——画布事件桥全部挂在 .cn-surface 上，覆盖物点击不会透进
+               画布（不触发点选/平移）。 */
+            .canvas-area {
+                position: relative;
+                flex: 1;
+                min-width: 0;
+            }
+            /* CanvasSurface 根类撑满舞台（组件样式自带布局几何）；面板右侧停靠 */
+            .canvas-area .cn-surface {
+                width: 100%;
+                height: 100%;
+            }
+            /* 标尺宿主壳（工票 fee5）：画布容器顶+左贴边挂载——壳 pointer-events
+               :none 不拦画布事件（条自收），条外缘与内容区贴边对齐（手势坐标换算
+               前提）；overflow hidden + 壳层同族圆角（12px）把满幅参考线体裁进
+               可视窗口，条与角块沿圆角收边。挂点次序在参考线层之后（标尺条盖在
+               参考线命中条之上，拖回删除才落得进标尺带）。 */
+            .ruler-shell {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+                border-radius: 12px;
+                pointer-events: none;
+            }
+            /* 对齐浮条宿主壳（工票 fee5）：画布容器顶部居中，浮于 CanvasSurface
+               之上（z-index 10）；组件自身零页面定位，宿主只出定位壳 */
+            .align-float {
+                position: absolute;
+                top: 14px;
+                left: 50%;
+                z-index: 10;
+                transform: translateX(-50%);
+            }
+        </style>
+    </head>
+    <body>
+        <div id="react-root" data-react-page></div>
+        <script type="module" src="/src/reactPage.tsx"></script>
+    </body>
+</html>

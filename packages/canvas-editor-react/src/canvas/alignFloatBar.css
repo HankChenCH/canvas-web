@@ -1,0 +1,61 @@
+/**
+ * 对齐浮条样式（vue 包 AlignFloatBar.vue scoped 样式的 react 镜像）。用色消费
+ * theme.css 共享令牌（editor-theme spec §2.1 铁律）：根类 .cn-align-float 在主题
+ * 消费根类清单内，令牌随 html 主题信号明暗切换；条底归 --cn-bar-bg 半透明条底族
+ * （与标尺/查找条同值收口），hover 底走 --cn-hover、投影统一 --cn-shadow-md。
+ * 不含页面定位——挂载位置归宿主。
+ */
+
+.cn-align-float {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    background: var(--cn-bar-bg);
+    border: 1px solid var(--cn-field-line);
+    border-radius: 9px;
+    box-shadow: var(--cn-shadow-md);
+    backdrop-filter: blur(4px);
+    color: var(--cn-fg);
+    user-select: none;
+}
+
+.cn-align-float__group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.cn-align-float__divider {
+    width: 1px;
+    height: 16px;
+    background: var(--cn-field-line);
+}
+
+.cn-align-float__key {
+    display: grid;
+    place-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cn-fg);
+    cursor: pointer;
+}
+
+.cn-align-float__key:hover:not(:disabled) {
+    background: var(--cn-hover);
+    color: var(--cn-accent);
+}
+
+/* 未选中整条置灰：键文字降为 muted（键已 disabled，hover 不响应） */
+.cn-align-float--disabled {
+    color: var(--cn-muted);
+}
+
+.cn-align-float--disabled .cn-align-float__key {
+    color: var(--cn-muted);
+    cursor: not-allowed;
+}

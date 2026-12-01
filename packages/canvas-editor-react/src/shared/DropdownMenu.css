@@ -1,0 +1,182 @@
+/* DropdownMenu 组件自有样式（vue 包 DropdownMenu.vue scoped 样式的镜像；react
+   包无 SFC scoped 面，随组件文件收口 .css 副作用引入——包形制 style.css 聚合归
+   FR-6 包形制工票，此处保持组件级文件）。主题令牌统一出自 theme.css（单源）：
+   .cn-dropdown 是枚举根类，菜单壳/子菜单固定定位但留在容器 DOM 子树内，令牌沿
+   子树继承；此处只 var() 消费 */
+.cn-dropdown {
+    position: relative;
+    display: inline-flex;
+}
+
+/* 触发钮 ghost 形态：沿 playground 工具栏钮观感 */
+.cn-dropdown__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 9px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--cn-fg-2);
+    cursor: pointer;
+}
+
+.cn-dropdown__trigger:hover {
+    background: var(--cn-hover);
+    color: var(--cn-fg);
+}
+
+.cn-dropdown__caret {
+    font-size: 10px;
+    line-height: 1;
+    color: var(--cn-muted);
+}
+
+/* 菜单壳：主题化抬升面。fixed + 内联视口坐标（left 与 top/bottom 之一随
+   direction 由打开时计算，CSS 不再持有相对偏移） */
+.cn-dropdown__menu {
+    position: fixed;
+    z-index: 40;
+    min-width: 148px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+    background: var(--cn-bg-elevated);
+    border: 1px solid var(--cn-line);
+    border-radius: 10px;
+    box-shadow: var(--cn-shadow-md);
+}
+
+.cn-dropdown__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cn-fg);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cn-dropdown__item:hover:not(:disabled) {
+    background: var(--cn-accent-soft);
+    color: var(--cn-accent);
+}
+
+.cn-dropdown__item:disabled {
+    color: var(--cn-muted);
+    cursor: not-allowed;
+}
+
+/* 键位后缀：纯展示灰字（字符串由调用方传入，底座不做平台检测） */
+.cn-dropdown__shortcut {
+    flex: none;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--cn-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 左组：icon + label 同组靠左——两端式布局（label 左 / shortcut 右）的左端成组；
+   无 icon 项不渲染本组，既有 DOM 零变化 */
+.cn-dropdown__item-lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* 勾选标记：checked=true 项右侧 ✓——aria-hidden 纯展示（状态传达归 aria-checked） */
+.cn-dropdown__check {
+    flex: none;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--cn-accent);
+}
+
+/* 分组分隔线（'separator' 条目） */
+.cn-dropdown__separator {
+    flex: none;
+    height: 1px;
+    margin: 3px 6px;
+    background: var(--cn-line);
+}
+
+/* 两段式一级行：主体命中区占满 + 右缘 ▸ 钮；主体沿用菜单项样式 */
+.cn-dropdown__submenu-host {
+    display: flex;
+    align-items: stretch;
+}
+
+.cn-dropdown__submenu-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* ▸ 钮：右缘唤出二级的可点击段（悬停开二级的主体悬停门控不影响本段） */
+.cn-dropdown__submenu-arrow {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cn-muted);
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cn-dropdown__submenu-arrow:hover:not(:disabled) {
+    background: var(--cn-accent-soft);
+    color: var(--cn-accent);
+}
+
+.cn-dropdown__submenu-arrow:disabled {
+    color: var(--cn-muted);
+    cursor: not-allowed;
+}
+
+/* 二级浮层：fixed + 内联视口坐标（placeSubmenuInViewport 落位，右缘放不下翻
+   左挂 --left 类换桥接侧）；壳观感与主菜单同族，叠主菜单之上 */
+.cn-dropdown__submenu {
+    position: fixed;
+    z-index: 41;
+    min-width: 132px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+    background: var(--cn-bg-elevated);
+    border: 1px solid var(--cn-line);
+    border-radius: 10px;
+    box-shadow: var(--cn-shadow-md);
+}
+
+/* 跨界桥：▸→浮层的 6px 间隙补上命中区——跨界移动物仍落在浮层（容器 DOM 后代）
+   上，不触发容器 mouseleave 误收；翻左侧时桥换右缘 */
+.cn-dropdown__submenu::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -6px;
+    width: 6px;
+}
+
+.cn-dropdown__submenu--left::before {
+    left: auto;
+    right: -6px;
+}

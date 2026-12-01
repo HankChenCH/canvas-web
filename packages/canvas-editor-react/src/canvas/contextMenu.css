@@ -1,0 +1,85 @@
+/**
+ * 右键菜单样式（vue 包 ContextMenu.vue scoped 样式的 react 镜像）。用色消费
+ * theme.css 共享令牌（editor-theme spec §2.1 铁律）：根类 .cn-context-menu 在主题
+ * 消费根类清单内，令牌随 html 主题信号明暗切换。浮层本体自带命名空间类，不依赖
+ * 本壳。
+ */
+
+.cn-context-menu {
+    position: absolute;
+    z-index: 30;
+    min-width: 120px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--cn-bg-elevated);
+    border: 1px solid var(--cn-line);
+    border-radius: 10px;
+    box-shadow: var(--cn-shadow-md);
+}
+
+.cn-context-menu__item {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cn-fg);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cn-context-menu__item:hover:not(:disabled) {
+    background: var(--cn-accent-soft);
+    color: var(--cn-accent);
+}
+
+.cn-context-menu__item:disabled {
+    color: var(--cn-muted);
+    cursor: not-allowed;
+}
+
+.cn-context-menu__item--delete:hover:not(:disabled) {
+    background: var(--cn-danger-soft);
+    color: var(--cn-danger);
+}
+
+/* 转为模板表的轻表单：说明行 + 点选器 + 确认/取消。min-width 240px 给级联展示框
+   + 菜单钮留位（openAt 打开时量测钳位按实际尺寸，不受此值影响） */
+.cn-context-menu__form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px;
+    min-width: 240px;
+}
+
+.cn-context-menu__hint {
+    margin: 0;
+    padding: 0 4px;
+    color: var(--cn-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.cn-context-menu__form-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.cn-context-menu__form-actions .cn-context-menu__item {
+    flex: 1;
+    text-align: center;
+}
+
+.cn-context-menu__item--confirm {
+    background: var(--cn-accent-soft);
+    color: var(--cn-accent);
+}
+
+/* 确认钮禁用至选中数组：底色回中性，cursor 沿 .cn-context-menu__item:disabled */
+.cn-context-menu__item--confirm:disabled {
+    background: transparent;
+}
