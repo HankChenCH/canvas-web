@@ -282,7 +282,14 @@ function ReactPage(): ReactNode {
         }
         markCleanBaseline()
         materializer.materialize(doc)
-        editor.fitToSurface() // 初始进入：整页 fit-min 语义
+        // 初始进入：整页 fit-min 语义。fit 延到布局稳态——装配 effect 在 webkit 上
+        // 先于最终 flex 布局执行（装配时画布读数 1264×320、稳态 760×706 实录），
+        // 同步 fit 把视口钉在错误缩放（4% 实录）且 ResizeObserver 只补尺寸不再
+        // fit。双 rAF = 布局与首轮回调（ResizeObserver 喂 setSurfaceSize）都落定
+        // 后的下一帧，fit 读数即最终画布尺寸。载入/取出按钮路径布局已稳，直接 fit。
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => editor.fitToSurface())
+        })
         setDocNote('demo 已载入：点选/拖动/缩放/双击编辑/⌘F 查找/右键菜单/标尺参考线/对齐浮条全项可用')
     }
 
@@ -328,6 +335,7 @@ function ReactPage(): ReactNode {
                 <button
                     type="button"
                     data-react-undo
+                    data-undo
                     disabled={!canUndo}
                     onClick={() => editor.undo()}
                 >
@@ -336,6 +344,7 @@ function ReactPage(): ReactNode {
                 <button
                     type="button"
                     data-react-redo
+                    data-redo
                     disabled={!canRedo}
                     onClick={() => editor.redo()}
                 >
