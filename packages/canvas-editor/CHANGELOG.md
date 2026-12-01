@@ -2,6 +2,10 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 2.2.1 - 2026-12-01
+
+- 依赖区间收口（registry 类型缝隙，need 20261201-0a77 / spec 20261201-ecbe 实现决策 2）：`@hankchen/canvas` `^2.1.0` → `^2.2.0`、`@hankchen/canvas-browser-renderer` `workspace:*` → `workspace:^`（发布面 `^3.0.0`）——依赖树锁定 canvas 2.2.0 + renderer 3.x 自洽组合，新装默认态不再落 renderer 2.x 坏组合（`setImage` 装配缝同名异义，消解见 renderer 3.0.0 改名条目）；会话/内核 API 零变化
+
 ## 2.2.0 - 2026-10-27
 
 - 版本随 v2.2.0 lockstep（editor-theme-light-dark 特性仅在 `@hankchen/canvas-editor-vue`，本包零改动）

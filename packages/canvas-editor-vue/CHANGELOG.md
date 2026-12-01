@@ -2,6 +2,10 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 2.2.1 - 2026-12-01
+
+- 依赖区间收口（registry 类型缝隙，need 20261201-0a77 / spec 20261201-ecbe 实现决策 2）：`@hankchen/canvas-editor` `workspace:*` → `workspace:^`（发布面 `^2.2.1` caret），消除 2.2.0 发布面对坏组合 editor@2.2.0 的精确钉挂；本包零代码改动
+
 ## 2.2.0 - 2026-10-27
 
 - 编辑器外观（chrome）日间/夜间双主题（editor-theme-light-dark，ADR 0001）：颜色令牌收口单源 `theme.css`——夜间缺省（无信号零回归）+ 日间三信号整组覆盖（`[data-cn-theme='light']` ∥ `[data-theme='light']` ∥ html `light` class；信号只设 html 一处，body portal 浮层经祖先链继承）；信号前缀 `:where()` 零化特异性，宿主在根类上覆盖 `--cn-*` 单令牌的换肤逃生口日夜两态对称
