@@ -7,7 +7,11 @@ on:
 
 jobs:
     ci:
-        runs-on: ubuntu-latest
+        # 钉版 ubuntu-24.04（spec 20261201-1a6b 实现决策 6，工单 20261201-7041）：
+        # ubuntu-latest 滚动更新会周期性打红 linux 像素纯比对基线（每次都是意外而非
+        # 计划内信号）；钉版 = 显式选定基线执行环境，镜像将来被 GitHub 弃用属显式
+        # 「换执行环境」事件，按 e2e/playwright.pixel.config.ts 头注口径重新 bootstrap
+        runs-on: ubuntu-24.04
         steps:
             # 语料仓 submodule（扫描语料权威，fixture runner 直接读 corpus/）；
             # 凭据只覆盖 HTTPS，故 .gitmodules 用 https URL
@@ -70,13 +74,37 @@ jobs:
             # 冒烟层 workers=1（官方 CI 建议）；像素层 workers 已在
             # playwright.pixel.config.ts 内置 1
             - name: 浏览器 e2e 冒烟层（三引擎）
+              id: e2e-smoke
               working-directory: e2e
               run: npx playwright test --workers=1
 
             # 像素抽样层纯比对（-linux 基线已入库，见 git 历史「入库 CI Linux 像素
             # 基线」提交）：三引擎各对照自己的独立基线，超容差即红。基线生成路径 =
-            # 一次性 bootstrap（已走完，run 46460326745）；runner 升级换执行环境时
-            # 按像素配置头注口径重新生成入库，不在常规步骤里带 --update-snapshots
+            # 一次性 bootstrap；runner 升级换执行环境时按像素配置头注口径重新生成
+            # 入库，不在常规步骤里带 --update-snapshots
             - name: 像素抽样层（三引擎，独立基线比对）
+              id: e2e-pixel
               working-directory: e2e
               run: npx playwright test --config playwright.pixel.config.ts
+
+            # 失败工件上传（spec 20261201-1a6b 实现决策 5，工单 20261201-7041）：
+            # 各层红时传该层产物（trace/失败截图/HTML 报告），两层独立命名可区分；
+            # 成功运行两步都跳过、零存储占用。条件用 step outcome 而非 job 级
+            # failure()——冒烟层红会跳过像素层（skipped ≠ failure），避免像素层
+            # 上传步误把冒烟产物挂到像素名下
+            - name: 上传冒烟层失败工件
+              if: steps.e2e-smoke.outcome == 'failure'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-smoke-failure-report
+                  path: |
+                      e2e/test-results/
+                      e2e/playwright-report/
+            - name: 上传像素层失败工件
+              if: steps.e2e-pixel.outcome == 'failure'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-pixel-failure-report
+                  path: |
+                      e2e/test-results/
+                      e2e/playwright-report/
