@@ -9,7 +9,7 @@
  * - drawImage：双矩形 blit 直映射——srcRect → dstRect 原生九参 ctx.drawImage，
  *   原语零 fit 语义、零内在尺寸读取，四档 fit（cover/contain/fill/tile）的几何
  *   全在核心渲染臂算定（本包零 fit 几何，cover.ts 已退役上移核心）；
- *   图片源经 setImage 预载回写（远程物化在工单 04），未注册的 src 只画盒不绘制；
+ *   图片源经 putImage 预载回写（远程物化在工单 04），未注册的 src 只画盒不绘制；
  * - drawText：布局层只给纯对齐锚点，基线差由本端以 TextMetrics 消化（ADR-0003 同款——
  *   PHP 的 GD 基线魔数 round(fontSize*0.1) 不移植）；字体经 fonts.ts 的判定与注册缝。
  *
@@ -79,8 +79,8 @@ export class Canvas2DBackend implements RenderBackend, ViewportAwareBackend {
         this.ctx = ctx
     }
 
-    /** 预载回写：注册 src 对应的图片源后 drawImage 才会绘制 */
-    setImage(src: string, image: DrawableImage): void {
+    /** 预载回写：注册 src 对应的图片源后 drawImage 才会绘制（3.0.0 起由 setImage 改名） */
+    putImage(src: string, image: DrawableImage): void {
         this.images.set(src, image)
     }
 

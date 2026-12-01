@@ -313,7 +313,7 @@ describe('drawImage：双矩形 blit 直映射（ADR 0024）', () => {
     it('dstRect 宽或高 ≤0 跳过（PHP drawImage 同门）', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('a.png', { width: 20, height: 10 })
+        backend.putImage('a.png', { width: 20, height: 10 })
         const src = { x: 0, y: 0, width: 20, height: 10 }
 
         backend.drawImage('a.png', src, { x: 0, y: 0, width: 0, height: 10 })
@@ -335,7 +335,7 @@ describe('drawImage：双矩形 blit 直映射（ADR 0024）', () => {
     it('整图哨兵（srcRect 零宽高）按注册图片实际尺寸取整图：原生九参直映射', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('a.png', { width: 200, height: 100 })
+        backend.putImage('a.png', { width: 200, height: 100 })
 
         // fill 退化与 QR 整图 blit 借零哨兵表达；尺寸解析归后端（PHP drawImage 同门）
         backend.drawImage('a.png', { x: 0, y: 0, width: 0, height: 0 }, { x: 5, y: 6, width: 120, height: 90 })
@@ -348,7 +348,7 @@ describe('drawImage：双矩形 blit 直映射（ADR 0024）', () => {
     it('显式 srcRect 原样直映射：原语零 fit 语义、零几何（四档 fit 全在核心分派层算定）', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('wide.png', { width: 200, height: 100 })
+        backend.putImage('wide.png', { width: 200, height: 100 })
 
         // cover 裁窗（核心 coverSourceRect 算定）原样透传，本端不做任何再计算
         backend.drawImage(
@@ -365,7 +365,7 @@ describe('drawImage：双矩形 blit 直映射（ADR 0024）', () => {
     it('renderCanvas 画布背景铺装（canvas-background 工单 04，核心 0.2.0 接线锚点）：先色后图、垫在图层之前', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('/bg.png', { width: 200, height: 100 })
+        backend.putImage('/bg.png', { width: 200, height: 100 })
 
         const doc = decodeGraph({
             canvas: { width: 100, height: 80, background: { color: '#ffffff', image: '/bg.png' } },
@@ -403,8 +403,8 @@ describe('drawImage：双矩形 blit 直映射（ADR 0024）', () => {
 describe('imageIntrinsicSize：全 fit 前置度量能力口（ADR 0024）', () => {
     it('已注册图片返回尺寸；HTMLImageElement 形态优先 naturalWidth/naturalHeight', () => {
         const backend = new Canvas2DBackend(fakeCtx().ctx)
-        backend.setImage('a.png', { width: 200, height: 100 })
-        backend.setImage('nat.png', { width: 1, height: 1, naturalWidth: 640, naturalHeight: 480 } as DrawableImage)
+        backend.putImage('a.png', { width: 200, height: 100 })
+        backend.putImage('nat.png', { width: 1, height: 1, naturalWidth: 640, naturalHeight: 480 } as DrawableImage)
 
         expect(backend.imageIntrinsicSize!('a.png')).toEqual({ width: 200, height: 100 })
         expect(backend.imageIntrinsicSize!('nat.png')).toEqual({ width: 640, height: 480 })
@@ -412,7 +412,7 @@ describe('imageIntrinsicSize：全 fit 前置度量能力口（ADR 0024）', () 
 
     it('未注册/非法尺寸（≤0）返回 null：渲染臂统一退化 fill 形态（整图拉伸，PHP getimagesize 失败同门结局）', () => {
         const backend = new Canvas2DBackend(fakeCtx().ctx)
-        backend.setImage('zero.png', { width: 0, height: 0 })
+        backend.putImage('zero.png', { width: 0, height: 0 })
 
         expect(backend.imageIntrinsicSize!('missing.png')).toBeNull()
         expect(backend.imageIntrinsicSize!('zero.png')).toBeNull()
@@ -421,7 +421,7 @@ describe('imageIntrinsicSize：全 fit 前置度量能力口（ADR 0024）', () 
     it('contain 计划空隙零绘制指令：整渲染仅图层盒背景一次 fillRect + 收缩矩形一次 drawImage', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('wide.png', { width: 40, height: 10 })
+        backend.putImage('wide.png', { width: 40, height: 10 })
 
         const doc = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -546,7 +546,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
         const { ctx, getPixel } = makeSurfaceCtx()
         const backend = new Canvas2DBackend(ctx)
         // 源图 20×10：scale = max(2, 2) = 2 → 整图铺到内容盒 40×20（见 padding 10）
-        backend.setImage('seam.png', twoToneImage(20, 10, [0, 0, 255], [0, 255, 0]))
+        backend.putImage('seam.png', twoToneImage(20, 10, [0, 0, 255], [0, 255, 0]))
 
         const canvas = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -580,7 +580,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
         const { ctx, getPixel } = makeSurfaceCtx()
         const backend = new Canvas2DBackend(ctx)
         // 源图 40×10：两侧 10px 绿、中部 20px 蓝 → cover 到 40×20 时窗取中部 [10,30)
-        backend.setImage('crop.png', twoToneImageWithMiddle(40, 10))
+        backend.putImage('crop.png', twoToneImageWithMiddle(40, 10))
 
         const canvas = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -611,7 +611,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
         const backend = new Canvas2DBackend(ctx)
         // 源图 40×10（4:1）进内容盒 40×20（2:1）：scale = min(1, 2) = 1 → 40×10，
         // 盒内垂直居中于 y=15..24（containRect 收缩 + alignedOrigin 放置，核心渲染臂）
-        backend.setImage('fit.png', twoToneImage(40, 10, [0, 0, 255], [0, 255, 0]))
+        backend.putImage('fit.png', twoToneImage(40, 10, [0, 0, 255], [0, 255, 0]))
 
         const canvas = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -648,7 +648,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
         const backend = new Canvas2DBackend(ctx)
         // 内容盒 46×34，源图 40×10：scale = min(1.15, 3.4) = 1.15 → 46×11；
         // left → x = padding.left = 6，bottom → y = 40 - 11 = 29（padding.bottom 不参与）
-        backend.setImage('fit.png', twoToneImage(40, 10, [0, 0, 255], [0, 255, 0]))
+        backend.putImage('fit.png', twoToneImage(40, 10, [0, 0, 255], [0, 255, 0]))
 
         const canvas = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -691,7 +691,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
     ) {
         const surface = makeSurfaceCtx()
         const backend = new Canvas2DBackend(surface.ctx)
-        backend.setImage(image.src, image.bitmap)
+        backend.putImage(image.src, image.bitmap)
         renderCanvas(
             decodeGraph({
                 canvas: { width: 60, height: 40 },
@@ -847,7 +847,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
         const backend = new Canvas2DBackend(ctx)
         // "A" @ ECC H → version 1：21×21 模块，目标盒 21×21 → 1:1 采样无插值歧义
         const { size, isDark } = qrModuleMatrix('A')
-        backend.setImage(qrImageSrc('A'), qrBitmap(size, isDark))
+        backend.putImage(qrImageSrc('A'), qrBitmap(size, isDark))
 
         const canvas = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -873,7 +873,7 @@ describe('点位取样断言（背景色、cover 中缝）', () => {
         const { ctx, getPixel } = makeSurfaceCtx()
         const backend = new Canvas2DBackend(ctx)
         const { size, isDark } = qrModuleMatrix('A')
-        backend.setImage(qrImageSrc('A'), qrBitmap(size, isDark))
+        backend.putImage(qrImageSrc('A'), qrBitmap(size, isDark))
 
         const canvas = decodeGraph({
             canvas: { width: 60, height: 40 },
@@ -968,7 +968,7 @@ describe('drawImageMasked：掩码 blit 原语（ADR 0026 形状能力口，draw
     it('双矩形 blit 语义一致 + 椭圆裁剪合成：save→内切椭圆→clip→drawImage 九参→restore', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('a.png', { width: 200, height: 100 })
+        backend.putImage('a.png', { width: 200, height: 100 })
 
         backend.drawImageMasked('a.png', srcRect, dstRect, maskRect)
 
@@ -986,7 +986,7 @@ describe('drawImageMasked：掩码 blit 原语（ADR 0026 形状能力口，draw
     it('dstRect ≤0 / 未注册 src / 非正掩码矩形：零副作用（drawImage 同门守卫提前收口）', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('a.png', { width: 200, height: 100 })
+        backend.putImage('a.png', { width: 200, height: 100 })
 
         backend.drawImageMasked('a.png', srcRect, { x: 0, y: 0, width: 0, height: 10 }, maskRect)
         backend.drawImageMasked('missing.png', srcRect, dstRect, maskRect)
@@ -998,7 +998,7 @@ describe('drawImageMasked：掩码 blit 原语（ADR 0026 形状能力口，draw
     it('整图哨兵语义与 drawImage 一致：srcRect 零宽高按注册图片取整图', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('a.png', { width: 200, height: 100 })
+        backend.putImage('a.png', { width: 200, height: 100 })
 
         backend.drawImageMasked('a.png', { x: 0, y: 0, width: 0, height: 0 }, dstRect, maskRect)
 
@@ -1012,7 +1012,7 @@ describe('renderCanvas 圆形档接线（核心臂分派 × 本端两原语，js
     it('clip=circle 三步调用序：椭圆背景填充 → 遮罩 blit → 椭圆周描边；矩形盒 rect/image 不参与', () => {
         const { ops, ctx } = fakeCtx()
         const backend = new Canvas2DBackend(ctx)
-        backend.setImage('a.png', { width: 40, height: 40 })
+        backend.putImage('a.png', { width: 40, height: 40 })
 
         const doc = decodeGraph({
             canvas: { width: 100, height: 100 },
@@ -1236,7 +1236,7 @@ describe('圆形档像素取样（PHP ImageClipRenderingTest 同矩阵）', () =
     function renderDoc(layers: readonly unknown[], images: Readonly<Record<string, ReturnType<typeof solidImage>>>) {
         const surface = clipSurfaceCtx()
         const backend = new Canvas2DBackend(surface.ctx)
-        for (const [src, bitmap] of Object.entries(images)) backend.setImage(src, bitmap)
+        for (const [src, bitmap] of Object.entries(images)) backend.putImage(src, bitmap)
         renderCanvas(decodeGraph({ canvas: { width: 100, height: 100 }, layers: [...layers] }), backend)
         return surface.getPixel
     }
@@ -1324,7 +1324,7 @@ describe('圆形档像素取样（PHP ImageClipRenderingTest 同矩阵）', () =
     it('fill 拉伸再裁：整图非等比拉伸进内容盒后遮罩进内切圆', () => {
         const surface = clipSurfaceCtx(100, 50)
         const backend = new Canvas2DBackend(surface.ctx)
-        backend.setImage('img.png', solidImage(40, 40, [255, 0, 0]))
+        backend.putImage('img.png', solidImage(40, 40, [255, 0, 0]))
         renderCanvas(decodeGraph({
             canvas: { width: 100, height: 50 },
             layers: [
@@ -1380,7 +1380,7 @@ describe('圆形档像素取样（PHP ImageClipRenderingTest 同矩阵）', () =
         // 本腿以第二取样面扮演导出画布，证明物化回写与形状能力都随 fork 承载
         const previewSurface = clipSurfaceCtx()
         const source = new Canvas2DBackend(previewSurface.ctx)
-        source.setImage('band.png', bandImage(100, 100, [255, 0, 0], [0, 0, 255]))
+        source.putImage('band.png', bandImage(100, 100, [255, 0, 0], [0, 0, 255]))
 
         const exportSurface = clipSurfaceCtx()
         const doc = decodeGraph({
