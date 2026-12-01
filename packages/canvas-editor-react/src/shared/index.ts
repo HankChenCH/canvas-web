@@ -11,6 +11,7 @@
  * （scripts/check-export-parity.mjs）。
  */
 export { isEditableEventTarget } from './editableTarget'
+export { FONT_PICKER_KEY, injectFontPicker, type FontPickerContext } from './fontPicker'
 export { ARM_LAYER_CREATE_HINT, detectShortcutPlatform, shortcutActionLabel } from './shortcutsHelp'
 export { useHistory, type HistoryAvailability } from './useHistory'
 export { useCnTheme, type CnTheme } from './useCnTheme'
@@ -20,3 +21,29 @@ export { useShortcutsHelp, type ShortcutsHelp } from './useShortcutsHelp'
 export { useTransientFeedback, type TransientFeedback } from './useTransientFeedback'
 export { uploadFileFromDom } from './uploadFile'
 export { useViewport } from './useViewport'
+export { PanelIcon } from './PanelIcon'
+export { Tooltip } from './Tooltip'
+// 属性面板域消费面（工票 20261201-af5f 档）：表达式补全五件、路径选择器与
+// 纯函数族（白名单按档摘除 scripts/export-parity.whitelist.json）
+export { ExpressionCompletionPopup } from './ExpressionCompletionPopup'
+export { ExpressionPathPicker } from './ExpressionPathPicker'
+export { applyCompletion, type CompletionItem, type CompletionResult, type CompletionSource } from './completion'
+export { measureCursorAnchor, type CompletionAnchor } from './completionAnchor'
+export {
+    expressionCompletionSource,
+    expressionFieldContext,
+    type ExpressionFieldContext,
+} from './expressionContext'
+export { useExpressionCompletion, type ExpressionCompletionState } from './useExpressionCompletion'
+export { expressionDiagnosticHint, useExpressionDiagnostics } from './useExpressionDiagnostics'
+export { rowsPathPickerSource, rowsPathValueDrifts } from './rowsPathPickerSource'
+export { attachResourceTemplate, stripResourceTemplate } from './resourceTemplate'
+export { pathPickerEntries, type PathPickerEntry, type PathPickerMode } from './pathPickerModel'
+export {
+    placePopupInViewport,
+    POPUP_GAP,
+    POPUP_MARGIN,
+    type PopupAnchorBox,
+    type PopupViewportPosition,
+} from './popupPosition'
+export { selectionFieldMergeKey } from './mergeKey'

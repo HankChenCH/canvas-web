@@ -12,12 +12,6 @@
     "reason": "vue 包历史兼容 shim（@import theme.css）；react 无历史出口包袱不镜像，spec 出口面枚举不含此子路径"
   },
   {
-    "subpath": "./property-panel",
-    "side": "vue",
-    "symbol": "*",
-    "reason": "属性面板域整域归工票 20261201-af5f 镜像，落地面时摘除本条"
-  },
-  {
     "subpath": "./status-bar",
     "side": "vue",
     "symbol": "*",
@@ -122,30 +116,6 @@
   {
     "subpath": "./shared",
     "side": "vue",
-    "symbol": "CompletionAnchor",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "CompletionItem",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "CompletionResult",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "CompletionSource",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
     "symbol": "DATA_SOURCE_GATE_HINT",
     "reason": "数据源 schema 声明切片随消费域工票镜像（图层面板表格表单 20261201-bbc9、属性面板 20261201-af5f）"
   },
@@ -182,170 +152,8 @@
   {
     "subpath": "./shared",
     "side": "vue",
-    "symbol": "ExpressionCompletionPopup",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "ExpressionCompletionState",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "ExpressionFieldContext",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "ExpressionPathPicker",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "FONT_PICKER_KEY",
-    "reason": "字体清单注入缝随消费域工票镜像（面板字体控件 20261201-af5f、编辑浮层工具条 20261201-fee5）"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "FontPickerContext",
-    "reason": "字体清单注入缝随消费域工票镜像（面板字体控件 20261201-af5f、编辑浮层工具条 20261201-fee5）"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
     "symbol": "HelpDialog",
     "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "POPUP_GAP",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "POPUP_MARGIN",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "PanelIcon",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "PathPickerEntry",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "PathPickerMode",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "PopupAnchorBox",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "PopupViewportPosition",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "Tooltip",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "applyCompletion",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "attachResourceTemplate",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "expressionCompletionSource",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "expressionDiagnosticHint",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "expressionFieldContext",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "injectFontPicker",
-    "reason": "字体清单注入缝随消费域工票镜像（面板字体控件 20261201-af5f、编辑浮层工具条 20261201-fee5）"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "measureCursorAnchor",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "pathPickerEntries",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "placePopupInViewport",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "rowsPathPickerSource",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "rowsPathValueDrifts",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "selectionFieldMergeKey",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "stripResourceTemplate",
-    "reason": "资源表达式点选器/模板拆装/合并键/弹层定位纯函数随属性面板域工票 20261201-af5f 镜像"
   },
   {
     "subpath": "./shared",
@@ -364,17 +172,5 @@
     "side": "vue",
     "symbol": "useDropdownMenu",
     "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "useExpressionCompletion",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "useExpressionDiagnostics",
-    "reason": "表达式补全五件（补全面/锚点/浮层/诊断）随消费域工票镜像：属性面板 20261201-af5f 先落地，画布文本编辑共用随 20261201-fee5"
   }
 ]
