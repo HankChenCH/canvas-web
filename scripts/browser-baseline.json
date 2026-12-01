@@ -1,0 +1,10 @@
+{
+  "anchor": "CanvasRenderingContext2D.roundRect",
+  "anchorSource": "MDN browser-compat-data api/CanvasRenderingContext2D.json；2026-11-30 真机复核维持 BCD 口径（caniuse 同口径：Safari 16.0 起支持；Apple Safari 16 Release Notes WebKit additions 明列 roundRect）",
+  "minVersions": {
+    "Chrome": 99,
+    "Edge": 99,
+    "Firefox": 112,
+    "Safari": 16
+  }
+}

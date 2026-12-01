@@ -1,10 +1,21 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { EditorSession, type FrameScheduler, type OverlayPaintArgs } from '@hankchen/canvas-editor'
 
 import { drawCreateRubberBand } from '../../src/canvas/createBand'
 
 const nullScheduler: FrameScheduler = () => () => {}
+
+/** mockCtx 替身的记录面类型（路径拼合断言另记 move/arc 序列） */
+type MockCtx = CanvasRenderingContext2D & {
+    calls: string[]
+    dashes: number[][]
+    lineWidths: number[]
+    fonts: string[]
+    texts: string[]
+    moves: number[][]
+    arcs: number[][]
+}
 
 /**
  * 纯对象 ctx 替身：记录关键笔画调用（gizmo.test 同款思路，另记虚线/文本/气泡）。
@@ -17,6 +28,8 @@ function mockCtx() {
     const lineWidths: number[] = []
     const fonts: string[] = []
     const texts: string[] = []
+    const moves: number[][] = []
+    const arcs: number[][] = []
     let fontPx = 0
     return {
         calls,
@@ -24,6 +37,8 @@ function mockCtx() {
         lineWidths,
         fonts,
         texts,
+        moves,
+        arcs,
         canvas: { width: 600, height: 400 },
         setLineDash(segments: number[]) {
             dashes.push([...segments])
@@ -36,6 +51,17 @@ function mockCtx() {
         },
         beginPath() {
             calls.push('beginPath')
+        },
+        moveTo(x: number, y: number) {
+            moves.push([x, y])
+            calls.push('move')
+        },
+        arc(...args: number[]) {
+            arcs.push([...args])
+            calls.push('arc')
+        },
+        closePath() {
+            calls.push('closePath')
         },
         roundRect(...args: number[]) {
             calls.push(`round:${args.join(',')}`)
@@ -57,13 +83,14 @@ function mockCtx() {
             fonts.push(v)
             fontPx = Number.parseFloat(v)
         },
-    } as unknown as CanvasRenderingContext2D & {
-        calls: string[]
-        dashes: number[][]
-        lineWidths: number[]
-        fonts: string[]
-        texts: string[]
-    }
+    } as unknown as MockCtx
+}
+
+/** 无 roundRect 的旧引擎替身（ADR 0002 半实现表面 mock 同精神）：记录面同款 */
+function mockCtxWithoutRoundRect(): MockCtx {
+    const ctx = mockCtx() as unknown as Record<string, unknown>
+    delete ctx.roundRect
+    return ctx as unknown as MockCtx
 }
 
 /** 每例独立会话（手势会话态有互斥残留，不复用共享实例） */
@@ -160,5 +187,108 @@ describe('drawCreateRubberBand（画拉橡皮筋呈现：虚线矩形 + 半透�
         const ctx2 = mockCtx()
         drawCreateRubberBand(ctx2, session2, argsAt(session2, 1))
         expect(ctx2.texts).toEqual(['80 × 41'])
+    })
+})
+
+describe('roundRect 特性检测与 arc 降级（spec 20261130-42ff FR-4：旧引擎可观察降级不无声破损）', () => {
+    it('roundRect 在场的 ctx：气泡走原生 roundRect 路径、零降级留痕', () => {
+        const session = newSession()
+        bandTo(session, 'TextLayer', 180, 140) // rect (100,100) 80×40
+        const ctx = mockCtx()
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        try {
+            drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+            expect(ctx.calls).toContain('round:186,146,56,17,3') // 原生路径
+            expect(ctx.calls).not.toContain('arc') // 未降级
+            expect(warnSpy).not.toHaveBeenCalled()
+        } finally {
+            warnSpy.mockRestore()
+        }
+    })
+
+    it('roundRect 缺失（旧引擎 ctx）：arc 四弧拼合绘制等效闭合圆角矩形', () => {
+        const session = newSession()
+        bandTo(session, 'TextLayer', 180, 140) // 气泡盒 (186,146) 56×17，圆角 3
+        const ctx = mockCtxWithoutRoundRect()
+        vi.spyOn(console, 'warn').mockImplementation(() => {})
+        try {
+            drawCreateRubberBand(ctx, session, argsAt(session, 1))
+        } finally {
+            vi.restoreAllMocks()
+        }
+
+        // 等效闭合形状：move 左上角圆弧起点 → 四角弧（圆心/半径/角度按圆角矩形
+        // 几何定义手算；弧间由 arc 隐式直线连出四条直边）→ closePath 收口。
+        // 全程零 round 调用；文字/填充笔画不受降级影响。
+        expect(ctx.calls).toEqual([
+            'fill:100,100,80,40',
+            'stroke:100,100,80,40',
+            'beginPath',
+            'move',
+            'arc',
+            'arc',
+            'arc',
+            'arc',
+            'closePath',
+            'fillPath',
+            'text:80 × 40@192,154.5',
+        ])
+        expect(ctx.moves).toEqual([[189, 146]]) // (x + r, y)
+        expect(ctx.arcs).toEqual([
+            [239, 149, 3, -Math.PI / 2, 0], // 右上角：圆心 (x+w-r, y+r)，-90°→0°
+            [239, 160, 3, 0, Math.PI / 2], // 右下角：圆心 (x+w-r, y+h-r)，0°→90°
+            [189, 160, 3, Math.PI / 2, Math.PI], // 左下角：圆心 (x+r, y+h-r)，90°→180°
+            [189, 149, 3, Math.PI, Math.PI * 1.5], // 左上角：圆心 (x+r, y+r)，180°→270°
+        ])
+    })
+
+    it('roundRect 缺失：降级一次性留痕 console.warn 携带缺失能力名', () => {
+        const session = newSession()
+        bandTo(session, 'TextLayer', 180, 140)
+        const ctx = mockCtxWithoutRoundRect()
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        try {
+            drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+            expect(warnSpy).toHaveBeenCalledTimes(1)
+            expect(String(warnSpy.mock.calls[0]?.[0])).toMatch(/roundRect/)
+        } finally {
+            warnSpy.mockRestore()
+        }
+    })
+
+    it('同实例重复绘制：降级留痕只一次（warn 计数恒 1，不刷屏）', () => {
+        const session = newSession()
+        bandTo(session, 'TextLayer', 180, 140)
+        const ctx = mockCtxWithoutRoundRect()
+        const args = argsAt(session, 1)
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        try {
+            drawCreateRubberBand(ctx, session, args)
+            drawCreateRubberBand(ctx, session, args)
+            drawCreateRubberBand(ctx, session, args)
+
+            expect(warnSpy).toHaveBeenCalledTimes(1)
+        } finally {
+            warnSpy.mockRestore()
+        }
+    })
+
+    it('不同 ctx 实例各自留痕一次：实例级标记而非模块级', () => {
+        const session = newSession()
+        bandTo(session, 'TextLayer', 180, 140)
+        const args = argsAt(session, 1)
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        try {
+            const ctxA = mockCtxWithoutRoundRect()
+            drawCreateRubberBand(ctxA, session, args)
+            const ctxB = mockCtxWithoutRoundRect()
+            drawCreateRubberBand(ctxB, session, args)
+
+            expect(warnSpy).toHaveBeenCalledTimes(2)
+        } finally {
+            warnSpy.mockRestore()
+        }
     })
 })
