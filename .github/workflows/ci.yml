@@ -62,6 +62,12 @@ jobs:
             - name: 主题令牌同源检查
               run: pnpm check:theme-tokens
 
+            # README 夹具同步检查（spec 20261201-ecbe 实现决策 5，工票 20261201-7903）：
+            # 三份 README 最小用法块 ↔ fixtures/readme-minimal 一致性比对，README 改块
+            # 不跟夹具即红（评审 20261201-ea9d 机械阻断项接线）
+            - name: README 夹具同步检查
+              run: pnpm check:fixture-sync
+
             - name: 各包类型检查
               run: pnpm -r typecheck
 
