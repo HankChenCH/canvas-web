@@ -22,7 +22,7 @@ import { EditorSession, type FrameScheduler, type OverlayPainter } from '@hankch
 import { CanvasSurface, type CanvasSurfaceReady } from '../../src/canvas/CanvasSurface'
 import { drawCreateRubberBand } from '../../src/canvas/createBand'
 import { useTransientFeedback } from '../../src/shared/useTransientFeedback'
-import { cellLayer, imageLayer, rowLayer, tableLayer, textLayer } from '../../../canvas-editor/tests/support/fixtures'
+import { cellLayer, rowLayer, tableLayer, textLayer } from '../../../canvas-editor/tests/support/fixtures'
 
 // ---- jsdom 环境桩 ----
 
@@ -400,7 +400,7 @@ describe('画拉建层接线：武装态手势 + Esc 守卫 + 橡皮筋呈现', 
 
     it('Esc 解除武装（待命态）：零副作用，不走 escapeSelection 选择升级链', () => {
         const mounted = mountSurface()
-        const { editor, host } = mounted
+        const { editor } = mounted
         editor.openDocument({ width: 800, height: 600, background: null, layers: [textLayer({ priority: 10 })] })
         editor.setSelection(['layers', 0]) // 根层选中：escapeSelection 会清空选择
         act(() => {
@@ -436,7 +436,7 @@ describe('画拉建层接线：武装态手势 + Esc 守卫 + 橡皮筋呈现', 
 
     it('非武装态 Esc 走选择升级链（清空选中）——浮层关闭归 fee5 后续接线', () => {
         const mounted = mountSurface()
-        const { editor, host } = mounted
+        const { editor } = mounted
         editor.openDocument({ width: 800, height: 600, background: null, layers: [textLayer({ priority: 10 })] })
         editor.setSelection(['layers', 0])
 

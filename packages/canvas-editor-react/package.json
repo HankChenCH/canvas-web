@@ -74,6 +74,7 @@
                 "default": "./dist/status-bar.js"
             },
             "./theme.css": "./dist/theme.css",
+            "./style.css": "./dist/style.css",
             "./package.json": "./package.json"
         }
     },

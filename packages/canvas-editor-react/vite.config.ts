@@ -16,10 +16,11 @@ export default defineConfig({
             include: ['src/**/*.ts', 'src/**/*.tsx'],
             // 宿主侧 TS bundler 解析会把 dist/index.d.ts 的裸域 barrel 引用
             // （from './canvas'）劫持到同名域 js（canvas.js）——d.ts 符号全丢。
-            // vue 包构建已实证的同款坑，显式补 /index.js 后缀消解歧义。
+            // vue 包构建已实证的同款坑，显式补 /index.js 后缀消解歧义；
+            // 域清单与 lib.entry 五域一一对齐（0433 补齐三面板域，防裸引用歧义）。
             afterBuild: () => {
                 const file = resolve(__dirname, 'dist/index.d.ts')
-                const domainNames = ['canvas', 'shared']
+                const domainNames = ['canvas', 'property-panel', 'layer-panel', 'status-bar', 'shared']
                 let source = readFileSync(file, 'utf8')
                 for (const name of domainNames) {
                     source = source.replaceAll(`from './${name}'`, `from './${name}/index.js'`)
@@ -33,10 +34,14 @@ export default defineConfig({
             entry: {
                 index: 'src/index.ts',
                 canvas: 'src/canvas/index.ts',
+                'property-panel': 'src/property-panel/index.ts',
+                'layer-panel': 'src/layer-panel/index.ts',
+                'status-bar': 'src/status-bar/index.ts',
                 shared: 'src/shared/index.ts',
             },
             formats: ['es'],
-            // 组件样式统一抽到 dist/style.css，出口 ./style.css 随工票 0433 收口挂出
+            // 组件样式（各组件副作用 import 的散件）统一抽到 dist/style.css，
+            // 出口 ./style.css 随工票 0433 收口挂出（vue 包同款发布形制）
             cssFileName: 'style',
         },
         rollupOptions: {

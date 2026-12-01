@@ -40,6 +40,13 @@ describe('PanelIcon：lucide 图标统一档', () => {
     })
 })
 
+
+/** 必有化：fireEvent 目标不可空（query 缺失即测试前提破缺，显式报错） */
+const required = (el: HTMLElement | null, what: string): HTMLElement => {
+    if (el === null) throw new Error(`${what} 未渲染`)
+    return el
+}
+
 describe('Tooltip：悬停/聚焦延迟气泡', () => {
     it('悬停满延迟档出泡（portal 到 body、role=tooltip），离开即隐', () => {
         const { unmount } = render(
@@ -47,7 +54,7 @@ describe('Tooltip：悬停/聚焦延迟气泡', () => {
                 <button type="button">对齐钮</button>
             </Tooltip>,
         )
-        const wrapper = screen.getByText('对齐钮').parentElement
+        const wrapper = required(screen.getByText('对齐钮').parentElement, 'Tooltip 包裹层')
         expect(wrapper?.getAttribute('class')).toContain('cn-tooltip')
         expect(document.querySelector('[data-tooltip]')).toBeNull()
 
@@ -72,7 +79,7 @@ describe('Tooltip：悬停/聚焦延迟气泡', () => {
                 <button type="button">对齐钮</button>
             </Tooltip>,
         )
-        const wrapper = screen.getByText('对齐钮').parentElement
+        const wrapper = required(screen.getByText('对齐钮').parentElement, 'Tooltip 包裹层')
         act(() => {
             fireEvent.focusIn(wrapper)
         })
@@ -92,7 +99,7 @@ describe('Tooltip：悬停/聚焦延迟气泡', () => {
             </Tooltip>,
         )
         const button = screen.getByText('对齐钮')
-        const wrapper = button.parentElement
+        const wrapper = required(button.parentElement, 'Tooltip 包裹层')
         expect(button.getAttribute('aria-describedby')).toBeNull()
 
         act(() => {
@@ -115,7 +122,7 @@ describe('Tooltip：悬停/聚焦延迟气泡', () => {
                 <button type="button">对齐钮</button>
             </Tooltip>,
         )
-        const wrapper = screen.getByText('对齐钮').parentElement
+        const wrapper = required(screen.getByText('对齐钮').parentElement, 'Tooltip 包裹层')
         act(() => {
             fireEvent.mouseEnter(wrapper)
             vi.advanceTimersByTime(100)

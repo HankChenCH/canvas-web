@@ -10,7 +10,6 @@
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { ReactNode } from 'react'
 
 import {
     EditorSession,
@@ -41,6 +40,7 @@ const makeImageLayer = (overrides: Record<string, unknown> = {}): Layer => ({
         height: 80,
         autoWidth: false,
         autoHeight: false,
+        lineHeight: 1.2,
         padding: { top: 0, bottom: 0, left: 0, right: 0 },
         border: { top: null, bottom: null, left: null, right: null },
         backgroundColor: null,
@@ -50,6 +50,7 @@ const makeImageLayer = (overrides: Record<string, unknown> = {}): Layer => ({
     src: '',
     fit: 'cover',
     clip: 'rect',
+    expression: null,
     ...overrides,
 })
 
@@ -63,6 +64,7 @@ const makeQrLayer = (overrides: Record<string, unknown> = {}): Layer => ({
         height: 80,
         autoWidth: false,
         autoHeight: false,
+        lineHeight: 1.2,
         padding: { top: 0, bottom: 0, left: 0, right: 0 },
         border: { top: null, bottom: null, left: null, right: null },
         backgroundColor: null,
@@ -90,7 +92,11 @@ function mountPanel(layers: Layer[], select: number | null = 0): EditorSession {
     return editor
 }
 
-const doc = (editor: EditorSession): Canvas => editor.store.doc
+const doc = (editor: EditorSession): Canvas => {
+    const current = editor.store.doc
+    if (current === null) throw new Error('测试前提：文档未打开')
+    return current
+}
 
 /** 数值输入（aria-label 定位）编辑 + blur 收口；断言文档值与输入框回显 */
 function editNumber(label: string, raw: string, editor: EditorSession): void {
@@ -214,7 +220,9 @@ describe('FR-2 字段写回（16 类逐字段：编辑 → 文档 → 面板读�
         const buttons = [...group.querySelectorAll('button')]
         expect(buttons.length).toBe(3)
         act(() => {
-            fireEvent.click(buttons[0]) // 左对齐：已选中分段零事件，历史不增
+            const first = buttons[0]
+            if (first === undefined) throw new Error('水平对齐分段缺失')
+            fireEvent.click(first) // 左对齐：已选中分段零事件，历史不增
         })
         expect(editor.store.history).toHaveLength(0)
         const center = buttons[1] as HTMLButtonElement

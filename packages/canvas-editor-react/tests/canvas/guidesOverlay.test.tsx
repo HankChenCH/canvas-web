@@ -25,7 +25,6 @@ import {
     GuidesOverlay,
     type GuidesOverlayHandle,
 } from '../../src/canvas/GuidesOverlay'
-import type { RulerGuideGesture } from '../../src/canvas/Ruler'
 import { textLayer } from '../../../canvas-editor/tests/support/fixtures'
 
 const nullScheduler: FrameScheduler = () => () => {}

@@ -15,7 +15,7 @@
  */
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createElement } from 'react'
+import { createElement, type ComponentProps } from 'react'
 
 import { FONT_PICKER_KEY, type FontPickerContext } from '../../src/shared/fontPicker'
 import { EditOverlayToolbar } from '../../src/canvas/EditOverlayToolbar'
@@ -32,7 +32,9 @@ const baseProps = {
     autowrap: false,
 }
 
-function mountToolbar(overrides: Partial<typeof baseProps> = {}, picker: FontPickerContext | null = null) {
+type ToolbarProps = Omit<ComponentProps<typeof EditOverlayToolbar>, 'onModeChange' | 'onStyleWrite'>
+
+function mountToolbar(overrides: Partial<ToolbarProps> = {}, picker: FontPickerContext | null = null) {
     const onModeChange = vi.fn()
     const onStyleWrite = vi.fn()
     const props = { ...baseProps, ...overrides }
@@ -47,9 +49,9 @@ function mountToolbar(overrides: Partial<typeof baseProps> = {}, picker: FontPic
             }),
         ),
     )
-    const root = view.container.querySelector('[data-edit-toolbar]')!
+    const root = view.container.querySelector<HTMLElement>('[data-edit-toolbar]')!
     /** 重渲染（真实链路：live 写落文档 → 父级投影新 props——受控值随文档走） */
-    const rerender = (next: Partial<typeof baseProps>): void => {
+    const rerender = (next: Partial<ToolbarProps>): void => {
         view.rerender(
             createElement(
                 FONT_PICKER_KEY.Provider,
@@ -73,7 +75,7 @@ function openMenu(root: HTMLElement, triggerSelector: string): HTMLElement {
     act(() => {
         fireEvent.click(trigger)
     })
-    return root.querySelector('[data-dropdown-menu]')!
+    return root.querySelector<HTMLElement>('[data-dropdown-menu]')!
 }
 
 describe('内容类型下拉：仅翻会话标志的上抛面', () => {
@@ -159,7 +161,7 @@ describe('自动换行开关与字号步进', () => {
     })
 
     it('字号步进 +/−：live 合并上抛（final=false），编辑读数跟随 props', () => {
-        const { root, onStyleWrite, rerender } = mountToolbar({ fontSize: 16 })
+        const { root, onStyleWrite } = mountToolbar({ fontSize: 16 })
 
         act(() => {
             fireEvent.click(root.querySelector<HTMLElement>('[data-toolbar-font-size-inc]')!)

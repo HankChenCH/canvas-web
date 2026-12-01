@@ -53,7 +53,7 @@ function renderPicker(overrides: {
     return render(
         <ExpressionPathPicker
             modelValue={overrides.modelValue ?? ''}
-            source={'source' in overrides ? overrides.source : stubSource(RESOURCE_LEVELS)}
+            source={overrides.source !== undefined ? overrides.source : stubSource(RESOURCE_LEVELS)}
             mode={overrides.mode}
             disabled={overrides.disabled}
             ariaLabel="资源地址"
@@ -63,7 +63,9 @@ function renderPicker(overrides: {
 }
 
 const menuButton = (): HTMLButtonElement => screen.getByRole('button', { name: /选择字段路径/ })
-const menuItems = (): HTMLElement[] => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')]
+const menuItems = (): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]'),
+]
 /** 候选行（返回行/占位无 aria-label，天然排除）；段名读 aria-label（textContent 会带上徽标/说明 span） */
 const labeledItems = (): Array<{ el: HTMLElement; path: string }> =>
     menuItems()

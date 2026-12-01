@@ -14,7 +14,7 @@
  * clientHeight 后手动触发 RO 回调；指针手势经 MouseEvent 按类型派发。
  */
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 
 import { EditorSession, type FrameScheduler } from '@hankchen/canvas-editor'
@@ -78,10 +78,10 @@ function mountRuler(editor: EditorSession): MountedRuler {
         cancel: [] as RulerGuideGesture[],
     }
     const handlers = {
-        onGuideDragStart: (g) => gestures.start.push(g),
-        onGuideDragMove: (g) => gestures.move.push(g),
-        onGuideDragEnd: (g) => gestures.end.push(g),
-        onGuideDragCancel: (g) => gestures.cancel.push(g),
+        onGuideDragStart: (g: RulerGuideGesture) => gestures.start.push(g),
+        onGuideDragMove: (g: RulerGuideGesture) => gestures.move.push(g),
+        onGuideDragEnd: (g: RulerGuideGesture) => gestures.end.push(g),
+        onGuideDragCancel: (g: RulerGuideGesture) => gestures.cancel.push(g),
     }
     const container = document.createElement('div')
     document.body.appendChild(container)

@@ -18,7 +18,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 
-import { EditorSession, type FrameScheduler } from '@hankchen/canvas-editor'
+import { EditorSession, type FrameScheduler, type Layer } from '@hankchen/canvas-editor'
 
 import { CanvasSurface } from '../../src/canvas/CanvasSurface'
 import { cellLayer, rowLayer, tableLayer, textLayer } from '../../../canvas-editor/tests/support/fixtures'
@@ -98,7 +98,7 @@ interface Mounted {
     container: HTMLElement
 }
 
-function mountSurface(layers?: unknown[]): Omit<Mounted, 'scheduler'> {
+function mountSurface(layers?: readonly Layer[]): Omit<Mounted, 'scheduler'> {
     const editor = new EditorSession({ scheduleFrame: manualScheduler() })
     const view = render(createElement(CanvasSurface, { editor }))
     editor.openDocument({
