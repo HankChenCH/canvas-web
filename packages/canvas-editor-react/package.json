@@ -89,7 +89,7 @@
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {
-        "@hankchen/canvas-editor": "workspace:*",
+        "@hankchen/canvas-editor": "workspace:^",
         "lucide-react": "^1.84.0"
     },
     "peerDependencies": {

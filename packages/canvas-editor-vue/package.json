@@ -91,7 +91,7 @@
         "typecheck": "vue-tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {
-        "@hankchen/canvas-editor": "workspace:*",
+        "@hankchen/canvas-editor": "workspace:^",
         "@lucide/vue": "^1.48.0"
     },
     "peerDependencies": {

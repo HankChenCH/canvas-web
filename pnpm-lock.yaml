@@ -88,7 +88,7 @@ importers:
   packages/canvas-editor-react:
     dependencies:
       '@hankchen/canvas-editor':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../canvas-editor
       lucide-react:
         specifier: ^1.84.0
@@ -137,7 +137,7 @@ importers:
   packages/canvas-editor-vue:
     dependencies:
       '@hankchen/canvas-editor':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../canvas-editor
       '@lucide/vue':
         specifier: ^1.48.0
