@@ -32,7 +32,7 @@
  * 页面定位归宿主；根 overflow:hidden + 壳层同族圆角把满幅线体裁进可视窗口（挂点
  * 次序保证标尺条盖在参考线之上——线自标尺底下钻出）。
  */
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react'
+import { useCallback, useImperativeHandle, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react'
 
 import type { EditorSession, GuideOrientation, SnapAxis } from '@hankchen/canvas-editor'
 
