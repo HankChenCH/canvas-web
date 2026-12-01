@@ -25,6 +25,18 @@ import { defineConfig } from '@playwright/test'
  * 小预算 maxDiffPixels（32 / 144000 像素 ≈ 0.02%，容小面积 AA 抖动，拦真实漂移：
  * 字体回退、断行/布局漂移一像素级即超预算）。本地连续两次实跑零差异（工单验收
  * 记录），预算未经抖动消耗，32 为宽裕但敏感的档位。
+ *
+ * 分档容差（spec 20261201-1a6b 实现决策 2，工单 20261201-1d45）：图片物化页按素材
+ * 分档，数值经校准探针实测——darwin 本地把两档预算临时压 0 连跑两轮三引擎全绿，
+ * 同引擎 run-to-run 实际抖动 = 0 像素（threshold 0.2 吸收亚像素 AA 波动），正式预算
+ * 为防环境漂移的宽裕保护档，未经抖动消耗：
+ * - 严格档 1to1 画布（1:1 blit 硬边无 AA）maxDiffPixels 4（极小档，拦一像素级漂移）；
+ * - 放宽档 cover 画布（scale 4.5 分数源窗插值，imageSmoothingQuality 实现相关）
+ *   maxDiffPixels 400 ≈ 条带 38016 px 的 1%。
+ * 数值本体与分档实现（分区截图：两 canvas 各自元素截图）在
+ * tests/image-materialization.pixel.spec.ts；QR 物化页不走截图基线（getImageData
+ * 强断言预算零差异，Firefox RFP 开启场景显式红不降级，定向实测记录见其 spec 头注
+ * 与工单 Progress）。
  */
 const PORT = 5173
 const BASE_URL = `http://localhost:${PORT}`

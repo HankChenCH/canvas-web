@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>像素抽样重点页：图片物化</title>
+    <!-- e2e 像素抽样层专用页（spec 20261201-1a6b 实现决策 2，工单 20261201-1d45）：
+         仅服务 pnpm e2e:pixel；断言面 = 两块 canvas 元素截图（seam 1 黑盒），分区
+         分档容差（严格档 1:1 区 / 放宽档 cover 缩放条），页面壳样式不进画面。 -->
+    <style>
+      body {
+          margin: 0;
+          background: #ffffff;
+      }
+      main {
+          padding: 0;
+      }
+      canvas {
+          display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main data-pixel-page>
+      <canvas data-pixel-canvas="1to1" width="96" height="48">浏览器不支持 canvas</canvas>
+      <canvas data-pixel-canvas="cover" width="480" height="104">浏览器不支持 canvas</canvas>
+    </main>
+    <script type="module" src="/src/imagePixelPage.ts"></script>
+  </body>
+</html>
