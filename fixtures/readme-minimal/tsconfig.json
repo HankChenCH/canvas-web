@@ -1,0 +1,15 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        // 夹具是宿主形态代码：document/canvas 等宿主类型可用（同 full-assembly 口径）；
+        // react 用法块走 react-jsx 运行时
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "jsx": "react-jsx",
+        // README 块是「用法片段」非整程序：导入形制展示面（导入未即用）、组件函数
+        // 交宿主挂载（本文件内无消费点）是原样抽取的固有形态，noUnused* 关闭；
+        // 护栏咬合面是类型错误（TS2333/TS2304 等），不是 lint 噪声
+        "noUnusedLocals": false,
+        "noUnusedParameters": false
+    },
+    "include": ["src/**/*.ts", "src/**/*.tsx"]
+}
