@@ -18,7 +18,7 @@ export {
     type FieldSection,
     type LayerRole,
 } from './fieldSchema'
-export { controlRegistry, type FieldControlProps } from './controls'
+export { controlRegistry } from './controls'
 export { FONT_PICKER_KEY, injectFontPicker, type FontPickerContext } from '../shared/fontPicker'
 export { IMAGE_UPLOAD_KEY, injectImageUpload, type ImageUploadContext } from './imageUpload'
 export { usePropertyPanel, type PropertyPanelBinding } from './usePropertyPanel'

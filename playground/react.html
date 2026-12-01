@@ -86,12 +86,14 @@
             .react-stage {
                 flex: 1;
                 min-height: 0;
+                display: flex;
                 /* 画布桌面底随主题（桌面是外观色；纸面是内容色不随主题） */
                 background: var(--cn-bg);
             }
-            /* CanvasSurface 根类撑满舞台（组件样式自带布局几何） */
+            /* CanvasSurface 根类撑满舞台（组件样式自带布局几何）；面板右侧停靠 */
             .react-stage .cn-surface {
-                width: 100%;
+                flex: 1;
+                min-width: 0;
                 height: 100%;
             }
         </style>

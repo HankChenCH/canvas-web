@@ -1,15 +1,17 @@
 /**
- * react 目验页（spec 20261201-d840 FR-7，工单 20261201-65de）。
+ * react 目验页（spec 20261201-d840 FR-7/FR-2，工单 20261201-65de/20261201-af5f）。
  *
- * 承载 canvas-editor-react 首批交付的人工对等目验：demo 文档与 vue 目验页同源
- * （同一 ./demoGraph 模块），画布点选/拖动/缩放/undo/redo/快捷键可用，日/夜主题
- * 切换走 react 包 theme.css（令牌与 vue 包同源，检查脚本锁定）。会话装配走内核
- * 既有注入缝——帧调度器（react 包 createRafScheduler）、字体清单（fontCatalog）、
- * 覆盖画笔（setOverlayPainter：gizmo + 画拉橡皮筋）——与 vue 页同语义，内核与
- * renderer 零改动。浮层组（查找/右键/文本编辑/标尺/参考线）与三面板随后续工票
- * （fee5/af5f/bbc9）补齐挂载。
+ * 承载 canvas-editor-react 的人工对等目验：demo 文档与 vue 目验页同源（同一
+ * ./demoGraph 模块），画布点选/拖动/缩放/undo/redo/快捷键可用，属性面板（工票
+ * af5f：schema 驱动 16 字段）选中图层即可逐字段编辑并写回文档，日/夜主题切换
+ * 走 react 包 theme.css（令牌与 vue 包同源，检查脚本锁定）。会话装配走内核既有
+ * 注入缝——帧调度器（react 包 createRafScheduler）、字体清单（fontCatalog，经
+ * FONT_PICKER_KEY 注入面板字体控件）、数据源声明（setDataSourceSchema，面板
+ * 补全/点选器门态）、覆盖画笔（setOverlayPainter：gizmo + 画拉橡皮筋）——与
+ * vue 页同语义，内核与 renderer 零改动。浮层组（查找/右键/文本编辑/标尺/参考
+ * 线）与图层面板/状态栏随后续工票（fee5/bbc9）补齐挂载。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 // 主题令牌单源（react 包镜像；样式副作用引入 = 包出口 theme.css）
@@ -17,6 +19,8 @@ import '@hankchen/canvas-editor-react/theme.css'
 
 import {
     CanvasSurface,
+    FONT_PICKER_KEY,
+    PropertyPanel,
     createRafScheduler,
     drawCreateRubberBand,
     drawSelectionGizmo,
@@ -24,6 +28,7 @@ import {
     useHistory,
     useShortcuts,
     type CanvasSurfaceReady,
+    type FontPickerContext,
 } from '@hankchen/canvas-editor-react'
 import { Materializer, applyViewportTransform, canvasFontCssFamily, drawResourceMarkers } from '@hankchen/canvas-browser-renderer'
 import { createMeasureTextMeasurerFactory, decodeGraph } from '@hankchen/canvas'
@@ -31,6 +36,7 @@ import { EditorSession, memoizeTextPolicies, type OverlayPainter, type UploadFil
 
 import { GridBackdropBackend } from './gridBackdrop'
 import { DEMO_GRAPH_JSON } from './demoGraph'
+import { SAMPLE_DATASET_SCHEMA } from './sampleDatasetSchema'
 
 // ---- 会话装配（宿主职责）：与 vue 目验页同一组注入缝 ----
 
@@ -61,6 +67,10 @@ const editor = new EditorSession({
         : undefined,
 })
 
+// 数据源声明注入（与 vue 页 applyDataSourceSchema 同语义）：面板补全/点选器
+// 的门态唯一来源（声明随会话，doc 通知不重置）
+editor.setDataSourceSchema(SAMPLE_DATASET_SCHEMA)
+
 /** 网格底纹线色随主题（vue 页 gridColor 同值：暗桌淡青 / 亮桌淡墨） */
 function gridColor(current: 'dark' | 'light'): string {
     return current === 'dark' ? 'rgba(56, 189, 248, 0.12)' : 'rgba(15, 23, 42, 0.08)'
@@ -80,6 +90,17 @@ function ReactPage(): ReactNode {
     const [docNote, setDocNote] = useState('demo：证书模板（与 vue 目验页同源 demoGraph）')
     const assemblyRef = useRef<Assembly | null>(null)
     useShortcuts(editor)
+
+    // 字体清单切片（vue 页 provide FONT_PICKER_KEY 同语义）：entries 随 catalog
+    // 订阅联动（上传追加实时联动），上传动作接内核 uploadFont
+    const fontEntries = useSyncExternalStore(
+        (onChange) => editor.fontCatalog.subscribe(onChange),
+        () => editor.fontCatalog.entries,
+    )
+    const fontPickerValue = useMemo<FontPickerContext>(
+        () => ({ entries: fontEntries, canUpload: editor.canUpload, uploadFont: (file) => editor.uploadFont(file) }),
+        [fontEntries],
+    )
 
     // CanvasSurface 装配完成：构建渲染后端 + 覆盖画笔 + 打开 demo 文档（vue 页
     // onReady 同语义移植）
@@ -127,7 +148,7 @@ function ReactPage(): ReactNode {
         editor.openDocument(doc)
         materializer.materialize(doc)
         editor.fitToSurface() // 初始进入：整页 fit-min 语义
-        setDocNote('demo 已载入（证书模板）：点选/拖动/缩放/⌘Z 撤销/快捷键可用')
+        setDocNote('demo 已载入（证书模板）：点选/拖动/缩放/⌘Z 撤销/快捷键/属性面板逐字段编辑可用')
     }
 
     // 卸载收尾（页面级卸载罕见，但订阅必须随组件生命周期有归宿）
@@ -183,6 +204,11 @@ function ReactPage(): ReactNode {
             </header>
             <main className="react-stage">
                 <CanvasSurface editor={editor} onReady={handleReady} />
+                {/* 属性面板（工票 af5f）：schema 驱动 16 字段，选中图层逐字段编辑
+                    写回文档；字体清单缝 Provider 注入一次，面板字体控件同源消费 */}
+                <FONT_PICKER_KEY.Provider value={fontPickerValue}>
+                    <PropertyPanel editor={editor} />
+                </FONT_PICKER_KEY.Provider>
             </main>
         </div>
     )
