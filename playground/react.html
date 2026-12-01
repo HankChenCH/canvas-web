@@ -90,11 +90,40 @@
                 /* 画布桌面底随主题（桌面是外观色；纸面是内容色不随主题） */
                 background: var(--cn-bg);
             }
-            /* CanvasSurface 根类撑满舞台（组件样式自带布局几何）；面板右侧停靠 */
-            .react-stage .cn-surface {
+            /* canvas-area：画布覆盖物（标尺/参考线/对齐浮条）的宿主级定位上下文
+               （工票 fee5 挂载契约同 vue 目验页）。覆盖物是 CanvasSurface 的兄弟
+               而非子元素——画布事件桥全部挂在 .cn-surface 上，覆盖物点击不会透进
+               画布（不触发点选/平移）。 */
+            .canvas-area {
+                position: relative;
                 flex: 1;
                 min-width: 0;
+            }
+            /* CanvasSurface 根类撑满舞台（组件样式自带布局几何）；面板右侧停靠 */
+            .canvas-area .cn-surface {
+                width: 100%;
                 height: 100%;
+            }
+            /* 标尺宿主壳（工票 fee5）：画布容器顶+左贴边挂载——壳 pointer-events
+               :none 不拦画布事件（条自收），条外缘与内容区贴边对齐（手势坐标换算
+               前提）；overflow hidden + 壳层同族圆角（12px）把满幅参考线体裁进
+               可视窗口，条与角块沿圆角收边。挂点次序在参考线层之后（标尺条盖在
+               参考线命中条之上，拖回删除才落得进标尺带）。 */
+            .ruler-shell {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+                border-radius: 12px;
+                pointer-events: none;
+            }
+            /* 对齐浮条宿主壳（工票 fee5）：画布容器顶部居中，浮于 CanvasSurface
+               之上（z-index 10）；组件自身零页面定位，宿主只出定位壳 */
+            .align-float {
+                position: absolute;
+                top: 14px;
+                left: 50%;
+                z-index: 10;
+                transform: translateX(-50%);
             }
         </style>
     </head>

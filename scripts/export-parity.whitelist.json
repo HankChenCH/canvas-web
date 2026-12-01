@@ -7,98 +7,14 @@
   },
   {
     "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "AlignFloatBar",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "ContextMenu",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "EditOverlayToolbar",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "FindBar",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "FindHighlightOptions",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "FindSessionSlice",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "GuidesOverlay",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "Ruler",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "RulerGuideGesture",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "TextEditingBinding",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "TextEditingHosts",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "TextEditingOverlay",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "drawFindMatches",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "useFindSession",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
-  },
-  {
-    "subpath": "./canvas",
-    "side": "vue",
-    "symbol": "useTextEditing",
-    "reason": "画布浮层组（文本编辑 overlay/右键菜单/查找条/对齐浮条/标尺/参考线）与查找/文本编辑会话切片归工票 20261201-fee5 镜像，落地面时摘除本条"
+    "side": "react",
+    "symbol": "CanvasSurfaceProps",
+    "reason": "React 函数组件形态的 props 契约类型；vue 侧 defineProps 无导出对应物"
   },
   {
     "subpath": "./canvas",
     "side": "react",
-    "symbol": "CanvasSurfaceProps",
-    "reason": "React 函数组件形态的 props 契约类型；vue 侧 defineProps 无导出对应物"
+    "symbol": "GuidesOverlayHandle",
+    "reason": "React 形态的宿主 handle 契约类型（宿主转发 Ruler 拖出参考线四回调到参考线层的 imperative handle）；vue 侧 defineExpose 无导出对应物，同 CanvasSurfaceProps 档理由"
   }
 ]
