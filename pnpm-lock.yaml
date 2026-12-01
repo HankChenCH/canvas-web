@@ -34,8 +34,8 @@ importers:
   fixtures/full-assembly:
     dependencies:
       '@hankchen/canvas':
-        specifier: ^2.1.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       '@hankchen/canvas-browser-renderer':
         specifier: workspace:*
         version: link:../../packages/canvas-browser-renderer
