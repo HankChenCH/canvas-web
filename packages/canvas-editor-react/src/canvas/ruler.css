@@ -1,0 +1,106 @@
+/**
+ * 标尺样式（vue 包 Ruler.vue scoped 样式的 react 镜像）。表面用色消费 theme.css
+ * 共享令牌（editor-theme spec §2.1 铁律：色令牌只在 theme.css 定义，随 html 主题
+ * 信号明暗切换）：条底 = --cn-bar-bg（半透明条底族同值收口）、发丝线 = --cn-line、
+ * 刻度 = --cn-muted、读数 = --cn-fg-3。几何与字形留局部变量供宿主覆盖：厚度
+ * --cn-ruler-thickness、等宽字族 --cn-ruler-font。组件自身不含页面定位——根铺满
+ * 宿主给的挂载点，两条只锚定根内两缘。
+ */
+
+.cn-ruler {
+    --cn-ruler-thickness: 20px;
+    --cn-ruler-font: 'SF Mono', Menlo, Consolas, monospace;
+
+    position: relative;
+    width: 100%;
+    height: 100%;
+    /* 根不拦事件，两条自收——条外画布交互不受影响（对齐浮条兄弟挂点同款考量） */
+    pointer-events: none;
+    user-select: none;
+    font-family: var(--cn-ruler-font);
+}
+
+.cn-ruler__bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: auto;
+    /* 触屏拖参考线不与页面手势争抢（同画布表面 touch-action 口径） */
+    touch-action: none;
+    background: var(--cn-bar-bg);
+}
+
+/* 顶条：横贯上缘，刻度自下缘（内侧）竖直长出 */
+.cn-ruler__bar--top {
+    right: 0;
+    height: var(--cn-ruler-thickness);
+    border-bottom: 1px solid var(--cn-line);
+}
+
+/* 左条：纵贯左缘，刻度自右缘（内侧）水平长出 */
+.cn-ruler__bar--left {
+    bottom: 0;
+    width: var(--cn-ruler-thickness);
+    border-right: 1px solid var(--cn-line);
+}
+
+/* 角块：双条交汇处盖住叠底 */
+.cn-ruler__corner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--cn-ruler-thickness);
+    height: var(--cn-ruler-thickness);
+    background: var(--cn-bar-bg);
+    border-right: 1px solid var(--cn-line);
+    border-bottom: 1px solid var(--cn-line);
+}
+
+.cn-ruler__tick {
+    position: absolute;
+    background: var(--cn-muted);
+}
+
+.cn-ruler__bar--top .cn-ruler__tick {
+    bottom: 0;
+    width: 1px;
+    height: 4px;
+}
+
+.cn-ruler__bar--top .cn-ruler__tick--major {
+    height: 8px;
+}
+
+.cn-ruler__bar--left .cn-ruler__tick {
+    right: 0;
+    width: 4px;
+    height: 1px;
+}
+
+.cn-ruler__bar--left .cn-ruler__tick--major {
+    width: 8px;
+}
+
+/* 读数：顶条水平排在刻度上方；左条窄（厚度 20px）容不下横排多位数，竖排
+   （y 轴惯例）沿条长伸展——位数只吃档距（≥50px），不吃条宽。溢出条端由
+   overflow 裁剪。 */
+.cn-ruler__label {
+    position: absolute;
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--cn-fg-3);
+}
+
+.cn-ruler__bar--top .cn-ruler__label {
+    bottom: 9px;
+    left: 3px;
+}
+
+.cn-ruler__bar--left .cn-ruler__label {
+    top: 2px;
+    right: 10px;
+    writing-mode: vertical-rl;
+}

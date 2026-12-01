@@ -7,9 +7,11 @@
  * 走 react 包 theme.css（令牌与 vue 包同源，检查脚本锁定）。会话装配走内核既有
  * 注入缝——帧调度器（react 包 createRafScheduler）、字体清单（fontCatalog，经
  * FONT_PICKER_KEY 注入面板字体控件）、数据源声明（setDataSourceSchema，面板
- * 补全/点选器门态）、覆盖画笔（setOverlayPainter：gizmo + 画拉橡皮筋）——与
- * vue 页同语义，内核与 renderer 零改动。浮层组（查找/右键/文本编辑/标尺/参考
- * 线）与图层面板/状态栏随后续工票（fee5/bbc9）补齐挂载。
+ * 补全/点选器门态）、覆盖画笔（setOverlayPainter：资源标识 + 查找命中 + gizmo +
+ * 画拉橡皮筋）——与 vue 页同语义，内核与 renderer 零改动。画布浮层组（工票
+ * fee5）：查找/右键/文本编辑 overlay 内挂 CanvasSurface（零宿主接线）；标尺/
+ * 参考线层/对齐浮条是宿主级覆盖物——canvas-area 定位上下文内挂载，从标尺拖出
+ * 参考线的四回调转发到参考线层 handle（载荷直传）；⇧R 开关随内核注册表自带。
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -21,20 +23,26 @@ import '@hankchen/canvas-editor-react/theme.css'
 import './style.css'
 
 import {
+    AlignFloatBar,
     CanvasSurface,
     FONT_PICKER_KEY,
+    GuidesOverlay,
     HelpDialog,
     LayerPanel,
     PropertyPanel,
+    Ruler,
     StatusBar,
     createRafScheduler,
     drawCreateRubberBand,
+    drawFindMatches,
     drawSelectionGizmo,
     useCnTheme,
     useHistory,
     useShortcuts,
     type CanvasSurfaceReady,
     type FontPickerContext,
+    type GuidesOverlayHandle,
+    type RulerGuideGesture,
 } from '@hankchen/canvas-editor-react'
 import { Materializer, applyViewportTransform, canvasFontCssFamily, drawResourceMarkers } from '@hankchen/canvas-browser-renderer'
 import { createMeasureTextMeasurerFactory, decodeGraph } from '@hankchen/canvas'
@@ -98,6 +106,17 @@ function ReactPage(): ReactNode {
     const assemblyRef = useRef<Assembly | null>(null)
     useShortcuts(editor)
 
+    // 参考线层 handle（工票 fee5）：承接 Ruler 拖出参考线四回调的转发目标
+    // （载荷直传；内联箭头保证每次触发都取当前 ref）
+    const guidesHandleRef = useRef<GuidesOverlayHandle | null>(null)
+    const forwardGuideGesture = (fire: 'begin' | 'move' | 'end', gesture: RulerGuideGesture): void => {
+        const handle = guidesHandleRef.current
+        if (handle === null) return
+        if (fire === 'begin') handle.beginGuideDrag(gesture)
+        else if (fire === 'move') handle.moveGuideDrag(gesture)
+        else handle.endGuideDrag(gesture)
+    }
+
     // 字体清单切片（vue 页 provide FONT_PICKER_KEY 同语义）：entries 随 catalog
     // 订阅联动（上传追加实时联动），上传动作接内核 uploadFont。订阅走 useState
     // 而非 useSyncExternalStore——内核 FontCatalog.entries 是每次访问展开新数组
@@ -125,7 +144,8 @@ function ReactPage(): ReactNode {
         editor.attachContentBackend(backdrop)
 
         // 覆盖画笔（宿主组合，gizmo 同缝）：清屏 → 施加与内容层同一呈现变换 →
-        // 资源物化标识 → gizmo → 画拉橡皮筋
+        // 资源物化标识 → 查找命中 → gizmo → 画拉橡皮筋（画笔序同 vue 页：当前
+        // 命中与选区框重叠时选区框压上）
         const overlayPainter: OverlayPainter = (args) => {
             if (!args.doc) return // 无文档只清屏（vue 页同款守卫；资源标识/gizmo 依赖文档）
             overlayCtx.setTransform(1, 0, 0, 1, 0, 0)
@@ -137,6 +157,7 @@ function ReactPage(): ReactNode {
                 y: args.viewport.y,
             })
             drawResourceMarkers(overlayCtx, args.doc, materializer.state)
+            drawFindMatches(overlayCtx, editor, args)
             drawSelectionGizmo(overlayCtx, editor, args)
             drawCreateRubberBand(overlayCtx, editor, args)
         }
@@ -161,7 +182,7 @@ function ReactPage(): ReactNode {
         editor.openDocument(doc)
         materializer.materialize(doc)
         editor.fitToSurface() // 初始进入：整页 fit-min 语义
-        setDocNote('demo 已载入（证书模板）：点选/拖动/缩放/⌘Z 撤销/快捷键/属性面板逐字段编辑可用')
+        setDocNote('demo 已载入：点选/拖动/缩放/双击编辑/⌘F 查找/右键菜单/标尺参考线/对齐浮条全项可用')
     }
 
     // 卸载收尾（页面级卸载罕见，但订阅必须随组件生命周期有归宿）
@@ -219,7 +240,31 @@ function ReactPage(): ReactNode {
                 {/* 图层面板（工票 bbc9）：图层新建/改名/排序/显隐/删除与模板表格
                     表单，点选/悬停与画布双向联动 */}
                 <LayerPanel editor={editor} />
-                <CanvasSurface editor={editor} onReady={handleReady} />
+                {/* canvas-area：画布覆盖物（标尺/参考线/对齐浮条）的宿主级定位上下
+                    文。覆盖物是 CanvasSurface 的兄弟而非子元素——画布事件桥全在
+                    .cn-surface 上，覆盖物点击不会透进画布。 */}
+                <div className="canvas-area">
+                    <CanvasSurface editor={editor} onReady={handleReady} />
+                    {/* 参考线/吸附线层：挂点在标尺之前——拖回删除的落点判定
+                        （elementFromPoint 命中 data-ruler-*）要求标尺条盖在参考线
+                        命中条之上，标尺带内拖回才删得掉 */}
+                    <GuidesOverlay editor={editor} ref={guidesHandleRef} />
+                    {/* 标尺：顶+左贴边宿主挂载（挂载契约见组件头注）；⇧R 开关随
+                        内核注册表自带，宿主零键位代码；拖出参考线四回调转发参考线层 */}
+                    <div className="ruler-shell">
+                        <Ruler
+                            editor={editor}
+                            onGuideDragStart={(g) => forwardGuideGesture('begin', g)}
+                            onGuideDragMove={(g) => forwardGuideGesture('move', g)}
+                            onGuideDragEnd={(g) => forwardGuideGesture('end', g)}
+                            onGuideDragCancel={() => guidesHandleRef.current?.cancelGuideDrag()}
+                        />
+                    </div>
+                    {/* 对齐浮条：画布容器顶部居中宿主级挂载，浮于 CanvasSurface 之上 */}
+                    <div className="align-float">
+                        <AlignFloatBar editor={editor} />
+                    </div>
+                </div>
                 {/* 属性面板（工票 af5f）：schema 驱动 16 字段，选中图层逐字段编辑
                     写回文档；字体清单缝 Provider 注入一次，面板字体控件同源消费 */}
                 <FONT_PICKER_KEY.Provider value={fontPickerValue}>

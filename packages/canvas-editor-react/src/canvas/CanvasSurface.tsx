@@ -24,9 +24,12 @@
  *   物理缓冲（缩放物理像素清晰）；contextlost/restored 强制全量重绘。
  * - DOM 装配完成后经 onReady 回调交出两层 canvas，宿主在其回调里构建渲染后端、
  *   打开文档（playground react 页的用法）。
- * - 浮层组（文本编辑 overlay、右键菜单、查找条、标尺、参考线）归工票 fee5 逐件
- *   内挂补齐；本批 Esc/画拉落库不含浮层接线（文本编辑自动进入编辑会话随
- *   TextEditingOverlay 落地时补）。
+ * - 浮层组（工票 fee5）：TextEditingOverlay（双击进入、编辑中指针分流与提交前置）、
+ *   ContextMenu（右键命中选中 → 视口坐标开菜单；Escape/画布点按/动作执行即关）、
+ *   FindBar（开合随内核查找会话，Esc 两路关闭——输入框内归面板键面、焦点漂出经
+ *   本组件窗口监听转发）；画拉落库文本层自动进入编辑（「画框即打字」）；拖文件
+ *   入画布前先提交编辑会话。标尺/参考线层/对齐浮条是宿主级覆盖物（画布事件桥全
+ *   在 .cn-surface 上，覆盖物点击不透进画布），归宿主页面挂载。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -35,7 +38,10 @@ import { classifyWheel, type EditorSession, type LayerType, type ResizeHandle } 
 import { isEditableEventTarget, isTextEntryTarget } from '../shared/editableTarget'
 import { uploadFileFromDom } from '../shared/uploadFile'
 import { useTransientFeedback } from '../shared/useTransientFeedback'
+import { ContextMenu, type ContextMenuHandle } from './ContextMenu'
+import { FindBar, type FindBarHandle } from './FindBar'
 import { RESIZE_HANDLE_CURSORS } from './resizeHandles'
+import { TextEditingOverlay, type TextEditingOverlayHandle } from './TextEditingOverlay'
 import { watchDprChanges } from './useDpr'
 import './surface.css'
 
@@ -58,6 +64,9 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
     const hostRef = useRef<HTMLDivElement | null>(null)
     const contentRef = useRef<HTMLCanvasElement | null>(null)
     const overlayRef = useRef<HTMLCanvasElement | null>(null)
+    const textEditRef = useRef<TextEditingOverlayHandle | null>(null)
+    const contextMenuRef = useRef<ContextMenuHandle | null>(null)
+    const findBarRef = useRef<FindBarHandle | null>(null)
 
     /**
      * 空格按住态双轨：ref 是事件处理器读的同步真值（监听器不重绑、无过期闭包），
@@ -186,6 +195,7 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
         }
 
         const onPointerDown = (e: PointerEvent) => {
+            contextMenuRef.current?.close() // 菜单内点按被 stop 拦下，到这里的都是菜单外
             if (active !== null) return
             const wantPan = e.button === 1 || (e.button === 0 && spaceHeld.current)
             if (wantPan) {
@@ -197,6 +207,12 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
                 return
             }
             if (e.button !== 0) return
+            // 文本编辑中：textarea 内的指针交给编辑光标（不点选/拖动）；画布其他处
+            // 先提交编辑（「点画布其他处」退出路径），同一次点按继续点选
+            if (textEditRef.current?.isEditing()) {
+                if (textEditRef.current.ownsEventTarget(e.target)) return
+                textEditRef.current.commitEditing()
+            }
             e.preventDefault()
             const sceneBeforeSelect = sceneAt(e)
             // 画拉建层：武装态左键按下优先开画拉——压过柄面命中与图层命中（武装态
@@ -212,7 +228,8 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
             // 八柄缩放：选中框柄面优先于图层命中——点柄不再改选/开拖动；命中即开
             // 缩放会话（内核校验可用柄与锁定），光标一次定死随抓取走
             const handle = editor.resizeHandleAt(sceneBeforeSelect.x, sceneBeforeSelect.y)
-            if (handle !== null && editor.beginResize(editor.store.ui.selection!, handle, sceneBeforeSelect.x, sceneBeforeSelect.y)) {
+            const selection = editor.store.ui.selection
+            if (handle !== null && selection !== null && editor.beginResize(selection, handle, sceneBeforeSelect.x, sceneBeforeSelect.y)) {
                 active = { id: e.pointerId, mode: 'resize' }
                 setActiveResizeHandle(handle)
                 setHoverHandle(null)
@@ -285,9 +302,11 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
                 setActiveResizeHandle(null)
             } else if (active.mode === 'create') {
                 // 画拉落库：死区分流在内核，返回新层路径；文本层画完直接打字
-                // （「画框即打字」）的编辑会话入口随 TextEditingOverlay（fee5）接线
+                // （「画框即打字」）——类型校验归内核 beginTextEdit（非文本层返回
+                // false 仅选中），绑定层不重复判定
                 setCreating(false)
-                editor.endCreate()
+                const createdPath = editor.endCreate()
+                if (createdPath !== null) textEditRef.current?.beginTextEdit(createdPath)
             } else {
                 setPanning(false)
             }
@@ -314,6 +333,14 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
         host.addEventListener('pointercancel', onPointerUp)
         host.addEventListener('pointerleave', onPointerLeave)
         host.addEventListener('mousedown', onMouseDown)
+        // 双击进入文本编辑：场景点命中 TextLayer 才生效（内核校验类型）
+        const onDblClick = (e: MouseEvent) => {
+            const point = hostPoint(e)
+            const scene = editor.toScenePoint(point.x, point.y)
+            textEditRef.current?.beginAt(scene.x, scene.y)
+        }
+        host.addEventListener('dblclick', onDblClick)
+        teardown.push(() => host.removeEventListener('dblclick', onDblClick))
         teardown.push(() => {
             host.removeEventListener('pointerdown', onPointerDown)
             host.removeEventListener('pointermove', onPointerMove)
@@ -322,6 +349,30 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
             host.removeEventListener('pointerleave', onPointerLeave)
             host.removeEventListener('mousedown', onMouseDown)
         })
+
+        // 右键菜单：命中即右键选中（excalidraw 同款）并按视口坐标开菜单；未中先按
+        // 底图候选兜底解析（豁免使头根覆盖图片层自身盒退出命中面，「转为画布背景」
+        // 要能选中它），仍无目标才关菜单。左键点选路径不经过这里，命中豁免行为零
+        // 改动。编辑中与左键同流：textarea 外右键先提交编辑再点选（防菜单在编辑态
+        // 删层）；textarea 内右键交浏览器原生菜单（文本编辑的原生操作面）。
+        const onContextMenu = (e: MouseEvent) => {
+            if (textEditRef.current?.isEditing()) {
+                if (textEditRef.current.ownsEventTarget(e.target)) return
+                textEditRef.current.commitEditing()
+            }
+            e.preventDefault()
+            const point = hostPoint(e)
+            const scene = editor.toScenePoint(point.x, point.y)
+            const target = editor.hitTest(scene.x, scene.y) ?? editor.baseImageAt(scene.x, scene.y)
+            editor.setSelection(target)
+            if (target === null) {
+                contextMenuRef.current?.close()
+                return
+            }
+            contextMenuRef.current?.openAt(point.x, point.y)
+        }
+        host.addEventListener('contextmenu', onContextMenu)
+        teardown.push(() => host.removeEventListener('contextmenu', onContextMenu))
 
         // 空格按住跟踪（窗口级：焦点可能在页面任意处）；可编辑元素/按钮不拦
         // （判定与快捷键让路同一口径：editableTarget.isEditableEventTarget）
@@ -338,17 +389,19 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
             }
         }
         // Escape 升级选择归属链（格→行→表→清空）；输入法/文本录入元素内不拦
-        // （INPUT/TEXTAREA/SELECT 的 Esc 属原生控件语义——IME 取消、下拉收起）；
-        // 按钮焦点不拦（按钮让路快捷键但不消耗 Esc）——浮层（查找条/右键菜单）
-        // 的 Esc 转发协议随 fee5 浮层落地接线。武装/画拉态守卫前置：Esc 先解除
-        // 武装/取消画拉即收口——不走选择升级链（「Esc 解除零副作用」验收——
-        // 选择变更属副作用）
+        // （INPUT/TEXTAREA/SELECT 的 Esc 属原生控件语义——IME 取消、下拉收起，
+        // 编辑中 textarea 的提交走其自身键面守卫）；按钮焦点不拦（按钮让路快捷键
+        // 但不消耗 Esc）——顺带关右键菜单与查找条（浮层先例协议——焦点漂出查找条
+        // 输入框时 Esc 由窗口监听转发关闭）。武装/画拉态守卫前置：Esc 先解除
+        // 武装/取消画拉即收口——不走选择升级链、不动浮层（建层或 Esc 即解除）
         const onEscape = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || isTextEntryTarget(e.target)) return
             if (editor.store.ui.armedCreate !== null || editor.store.ui.create !== null) {
                 editor.cancelCreate()
                 return
             }
+            contextMenuRef.current?.close()
+            findBarRef.current?.close()
             editor.escapeSelection()
         }
         window.addEventListener('keydown', onKeyDown)
@@ -402,6 +455,9 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
                 dropFeedback.show('上传不可用：未接入上传实现，图片未添加')
                 return
             }
+            // 文本编辑会话中先提交编辑（右键菜单 onContextMenu 同款前置；drop 没有
+            // 原生文本操作面，textarea 上松手同样提交）
+            if (textEditRef.current?.isEditing()) textEditRef.current.commitEditing()
             void dropFilesAsLayers(files, hostPoint(e))
         }
 
@@ -499,6 +555,13 @@ export function CanvasSurface({ editor, onReady }: CanvasSurfaceProps): ReactNod
         <div ref={hostRef} className={`cn-surface ${cursorClass}`.trim()} style={cursorStyle}>
             <canvas ref={contentRef} className="cn-surface__canvas"></canvas>
             <canvas ref={overlayRef} className="cn-surface__canvas cn-surface__canvas--overlay"></canvas>
+            {/* 文本编辑 overlay：双击进入、四路提交漏斗、编辑工具条 */}
+            <TextEditingOverlay editor={editor} ref={textEditRef} />
+            {/* 右键菜单：右键命中选中 → 视口坐标开菜单；Escape/画布点按/动作即关 */}
+            <ContextMenu editor={editor} ref={contextMenuRef} />
+            {/* 查找条：开合随内核查找会话，⌘F 经 useShortcuts 桥分派 beginFind 后在
+                此呈现；Esc（含焦点漂出输入框的窗口转发）/聚焦归面板 */}
+            <FindBar editor={editor} ref={findBarRef} />
             {/* 拖文件悬停高亮：提示可松手；不拦事件（drop 落宿主） */}
             {dragActive ? (
                 <div className="cn-surface__drop-hint" data-drop-hint>
