@@ -6,7 +6,7 @@
  */
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { createContext, useContext, type ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 
 import type { FontCatalogEntry, UploadFile } from '@hankchen/canvas-editor'
 

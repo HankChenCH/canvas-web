@@ -25,7 +25,6 @@ import {
     type Layer,
     type TableCellLayer,
     type TableRowLayer,
-    type TextLayer,
 } from '@hankchen/canvas-editor'
 
 import { useTransientFeedback, type TransientFeedback } from '../../src/shared/useTransientFeedback'
@@ -137,8 +136,8 @@ const rowEls = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLEle
 const labelEls = (): string[] =>
     Array.from(document.querySelectorAll<HTMLElement>('.cn-layers__label')).map((el) => el.textContent ?? '')
 
-const require = (el: HTMLElement | null | undefined, what: string): HTMLElement => {
-    if (el === null || el === undefined) throw new Error(`${what} 未渲染`)
+const require = (el: Element | null | undefined, what: string): HTMLElement => {
+    if (!(el instanceof HTMLElement)) throw new Error(`${what} 未渲染`)
     return el
 }
 
@@ -628,10 +627,12 @@ describe('LayerPanel：模板表格表单（TemplateTableForm 交换面）', () 
     }
 
     function menuButton(): HTMLButtonElement {
-        return require(
-            document.querySelector<HTMLButtonElement>('[aria-haspopup="menu"][aria-label*="选择字段路径"]'),
+        const el = require(
+            document.querySelector('[aria-haspopup="menu"][aria-label*="选择字段路径"]'),
             'rowsPath 点选器菜单钮',
         )
+        if (!(el instanceof HTMLButtonElement)) throw new Error('rowsPath 点选器菜单钮不是 button')
+        return el
     }
 
     it('表单确认：点选数组终点后创建 = armTemplateTableCreate + 提示 + 关菜单', async () => {

@@ -1,5 +1,5 @@
 /**
- * react 目验页（spec 20261201-d840 FR-7/FR-2，工单 20261201-65de/20261201-af5f）。
+ * react 目验页（spec 20261201-d840 FR-7/FR-2/FR-9，工单 20261201-65de/af5f/0433）。
  *
  * 承载 canvas-editor-react 的人工对等目验：demo 文档与 vue 目验页同源（同一
  * ./demoGraph 模块），画布点选/拖动/缩放/undo/redo/快捷键可用，属性面板（工票
@@ -12,6 +12,10 @@
  * fee5）：查找/右键/文本编辑 overlay 内挂 CanvasSurface（零宿主接线）；标尺/
  * 参考线层/对齐浮条是宿主级覆盖物——canvas-area 定位上下文内挂载，从标尺拖出
  * 参考线的四回调转发到参考线层 handle（载荷直传）；⇧R 开关随内核注册表自带。
+ * 文档交换（工票 0433，FR-9）：头栏「载入 demo 文档 / 取出 graph JSON」操作入口
+ * 走 useDocumentExchange（内核 EditorSession 既有公共面，编解码器注入 vue 宿主
+ * 同一对 @hankchen/canvas 函数）；非法文档显式报错进状态栏反馈段（不静默、不
+ * 渲染半态）；状态栏资源段/保存段随宿主动作接线（物化订阅 + clean 基线比较）。
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -37,15 +41,17 @@ import {
     drawFindMatches,
     drawSelectionGizmo,
     useCnTheme,
+    useDocumentExchange,
     useHistory,
     useShortcuts,
     type CanvasSurfaceReady,
+    type DocumentCodec,
     type FontPickerContext,
     type GuidesOverlayHandle,
     type RulerGuideGesture,
 } from '@hankchen/canvas-editor-react'
-import { Materializer, applyViewportTransform, canvasFontCssFamily, drawResourceMarkers } from '@hankchen/canvas-browser-renderer'
-import { createMeasureTextMeasurerFactory, decodeGraph } from '@hankchen/canvas'
+import { Materializer, applyViewportTransform, canvasFontCssFamily, drawResourceMarkers, type ResourceState } from '@hankchen/canvas-browser-renderer'
+import { createMeasureTextMeasurerFactory, decodeGraph, encodeGraph } from '@hankchen/canvas'
 import { EditorSession, memoizeTextPolicies, type FontCatalogEntry, type OverlayPainter, type UploadFile } from '@hankchen/canvas-editor'
 
 import { GridBackdropBackend } from './gridBackdrop'
@@ -64,6 +70,29 @@ async function uploadToDataUrl(file: UploadFile): Promise<string> {
     const base64 = btoa(binary)
     const mime = file.mime || 'application/octet-stream'
     return `data:${mime};base64,${base64}`
+}
+
+// 文档交换编解码器（vue 宿主同一对：@hankchen/canvas decodeGraph/encodeGraph），
+// 模块级常量保证引用稳定（hook 内另有 latest-ref 兜底）
+const graphCodec: DocumentCodec = { decode: decodeGraph, encode: encodeGraph }
+
+/** 资源状态文案（vue 页 assetsStatus 同文案口径，喂状态栏资源段） */
+function assetsStatus(pendingCount: number, failedCount: number): string {
+    if (pendingCount > 0) return `资源物化中（在途 ${pendingCount}）…`
+    if (failedCount > 0) return `部分资源物化失败（占位 + 红叉标识）：${failedCount} 项`
+    return '资源就绪，已渲染'
+}
+
+/** 未保存标记防抖窗口（vue 页 DIRTY_DEBOUNCE_MS 同值）：编辑事务后延迟比较，文本连打不逐键编码 */
+const DIRTY_DEBOUNCE_MS = 500
+
+function downloadBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    anchor.click()
+    URL.revokeObjectURL(url)
 }
 
 // measureText 度量注入（与 vue 页同口径）：真实字体度量经 session 既有
@@ -103,8 +132,69 @@ function ReactPage(): ReactNode {
     const { canUndo, canRedo } = useHistory(editor)
     const [docNote, setDocNote] = useState('demo：证书模板（与 vue 目验页同源 demoGraph）')
     const [pendingCount, setPendingCount] = useState(0)
+    const [resourceNote, setResourceNote] = useState('资源物化中…')
+    const [saveState, setSaveState] = useState<'dirty' | 'clean'>('clean')
     const assemblyRef = useRef<Assembly | null>(null)
     useShortcuts(editor)
+
+    // 文档交换（工票 0433，FR-9）：载入 → 编辑 → 取出走 hook（内核 EditorSession
+    // 既有公共面 + 宿主注入 wire 编解码器，与 vue 宿主同 API 语义）
+    const exchange = useDocumentExchange(editor, graphCodec)
+
+    // 未保存标记（状态栏保存段接线）：clean 基线 = canonical encode 快照（载入/
+    // 取出后复位），doc 通知防抖比较（vue 页 syncDirty 同语义）
+    const savedSnapshotRef = useRef<string | null>(null)
+    const dirtyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const markCleanBaseline = (): void => {
+        const doc = editor.store.doc
+        savedSnapshotRef.current = doc === null ? null : JSON.stringify(encodeGraph(doc))
+        setSaveState('clean')
+    }
+    useEffect(() => {
+        const computeDirty = (): void => {
+            const doc = editor.store.doc
+            const current = doc === null ? null : JSON.stringify(encodeGraph(doc))
+            setSaveState(current !== null && current !== savedSnapshotRef.current ? 'dirty' : 'clean')
+        }
+        const unsubscribe = editor.subscribe((change) => {
+            if (change.scope !== 'doc') return
+            if (dirtyTimerRef.current !== null) clearTimeout(dirtyTimerRef.current)
+            dirtyTimerRef.current = setTimeout(() => {
+                dirtyTimerRef.current = null
+                computeDirty()
+            }, DIRTY_DEBOUNCE_MS)
+        })
+        return () => {
+            if (dirtyTimerRef.current !== null) clearTimeout(dirtyTimerRef.current)
+            unsubscribe()
+        }
+    }, [editor])
+
+    // 载入入口（工票 0433）：一键重载 demo 文档；非法文档显式报错并指认原因
+    // （hook 透传 decode 既有校验错误），文档状态零触碰（不渲染半态）
+    const loadDemo = (): void => {
+        try {
+            exchange.loadDocument(JSON.parse(DEMO_GRAPH_JSON))
+            markCleanBaseline()
+            editor.fitToSurface()
+            setDocNote('demo 已载入：点选/拖动/缩放/双击编辑/⌘F 查找/右键菜单/标尺参考线/对齐浮条全项可用')
+        } catch (error) {
+            setDocNote(`载入失败：${error instanceof Error ? error.message : String(error)}`)
+        }
+    }
+
+    // 取出入口（工票 0433）：当前文档 canonical encode → graph JSON 下载（vue 页
+    // saveGraph 同语义：取出即 clean 基线，再次载入无损复原）
+    const extractGraph = (): void => {
+        const wire = exchange.extractDocument()
+        if (wire === null) {
+            setDocNote('取出失败：会话无文档')
+            return
+        }
+        downloadBlob(new Blob([JSON.stringify(wire, null, 2)], { type: 'application/json' }), 'react-demo.graph.json')
+        markCleanBaseline()
+        setDocNote('已取出 graph JSON（react-demo.graph.json）· 再次载入无损复原')
+    }
 
     // 参考线层 handle（工票 fee5）：承接 Ruler 拖出参考线四回调的转发目标
     // （载荷直传；内联箭头保证每次触发都取当前 ref）
@@ -164,9 +254,13 @@ function ReactPage(): ReactNode {
         editor.setOverlayPainter(overlayPainter)
 
         const unsubscribes = [
-            // 物化就绪即补绘（资源图片异步装载）+ 在途计数喂状态栏
+            // 物化就绪即补绘（资源图片异步装载）+ 在途计数/资源文案喂状态栏两段
             materializer.subscribe(() => {
                 setPendingCount(materializer.pendingCount)
+                const failed = Object.values(materializer.state as ResourceState).filter(
+                    (entry) => entry.status === 'failed',
+                ).length
+                setResourceNote(assetsStatus(materializer.pendingCount, failed))
                 editor.invalidate('both')
             }),
             // 文档变更 = 驱动物化补调度
@@ -178,8 +272,15 @@ function ReactPage(): ReactNode {
         ]
         assemblyRef.current = { backdrop, materializer, unsubscribes }
 
-        const doc = decodeGraph(JSON.parse(DEMO_GRAPH_JSON))
-        editor.openDocument(doc)
+        // 初始载入走文档交换 hook（与载入按钮同一条路径）；非法数据显式报错
+        let doc
+        try {
+            doc = exchange.loadDocument(JSON.parse(DEMO_GRAPH_JSON))
+        } catch (error) {
+            setDocNote(`载入失败：${error instanceof Error ? error.message : String(error)}`)
+            return
+        }
+        markCleanBaseline()
         materializer.materialize(doc)
         editor.fitToSurface() // 初始进入：整页 fit-min 语义
         setDocNote('demo 已载入：点选/拖动/缩放/双击编辑/⌘F 查找/右键菜单/标尺参考线/对齐浮条全项可用')
@@ -216,6 +317,14 @@ function ReactPage(): ReactNode {
                     {docNote}
                 </span>
                 <span className="spacer"></span>
+                {/* 文档交换操作入口（工票 0433）：载入 demo / 取出 graph JSON，
+                    走 useDocumentExchange（内核 EditorSession 既有公共面） */}
+                <button type="button" data-react-load-demo onClick={loadDemo}>
+                    载入 demo 文档
+                </button>
+                <button type="button" data-react-extract onClick={extractGraph}>
+                    取出 graph JSON
+                </button>
                 <button
                     type="button"
                     data-react-undo
@@ -271,11 +380,17 @@ function ReactPage(): ReactNode {
                     <PropertyPanel editor={editor} />
                 </FONT_PICKER_KEY.Provider>
             </main>
-            {/* 状态栏（工票 bbc9）：缩放控件/选中路径/坐标尺寸/schema 声明态组件内
-                直读；物化在途计数经渲染端订阅注入（Materializer 住 browser-renderer，
-                红线禁绑定包直连），动作读数 docNote 经宿主注入反馈段。资源/保存两段
-                待宿主接入打开/保存动作时接线（缺省隐藏）。 */}
-            <StatusBar editor={editor} pendingCount={pendingCount} feedback={docNote} />
+            {/* 状态栏（工票 bbc9 + 0433 接线）：缩放控件/选中路径/坐标尺寸/schema
+                声明态组件内直读；物化在途计数与资源文案经渲染端订阅注入（Materializer
+                住 browser-renderer，红线禁绑定包直连），保存态接载入/取出动作的
+                clean 基线比较，动作读数 docNote 经宿主注入反馈段 */}
+            <StatusBar
+                editor={editor}
+                pendingCount={pendingCount}
+                resourceNote={resourceNote}
+                saveState={saveState}
+                feedback={docNote}
+            />
             {/* 快捷键帮助面板：⌘/ 入口随 useShortcuts 桥、状态栏「快捷键」段按钮随
                 StatusBar，双入口共享同一单例 open 态，宿主零键位代码 */}
             <HelpDialog />

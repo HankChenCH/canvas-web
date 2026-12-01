@@ -68,7 +68,7 @@ function Harness(props: { enabled: boolean; source: CompletionSource | null; pai
                 }}
                 data-testid="host"
             />
-            <ExpressionCompletionPopup state={wiring.popup} onSelect={wiring.accept} rootRef={(el) => (popupElRef.current = el)} />
+            <ExpressionCompletionPopup state={wiring.popup} onSelect={wiring.accept} rootRef={(el) => (popupElRef.current = el as HTMLDivElement | null)} />
             <button type="button" data-testid="mode" onClick={() => setStaticMode(true)}>
                 切静态
             </button>

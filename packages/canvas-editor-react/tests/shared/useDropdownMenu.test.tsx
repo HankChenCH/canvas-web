@@ -40,8 +40,10 @@ function renderController(): { current: () => DropdownMenuController; container:
     })
     container = document.createElement('div')
     document.body.appendChild(container)
+    const div = container
+    if (!(div instanceof HTMLDivElement)) throw new Error('容器不是 div')
     act(() => {
-        rendered.result.current.setRef(container)
+        rendered.result.current.setRef(div)
     })
     return {
         current: () => rendered.result.current.controller,

@@ -25,6 +25,15 @@ export {
     type DropdownMenuSlotProps,
 } from './useDropdownMenu'
 export { DATA_SOURCE_GATE_HINT, useDataSourceSchema, useDataSourceSchemaRejection } from './useDataSourceSchema'
+// 文档交换 hook（工票 20261201-0433，spec FR-9）：载入/取出走内核 EditorSession
+// 既有公共面，wire 编解码器宿主注入（@hankchen/canvas decodeGraph/encodeGraph）；
+// 本 hook 为 spec 单侧指派的 react 形态（vue 宿主直接调内核门面，vue 包无对应
+// composable），出口对等清单按等价类登记（scripts/check-export-parity.mjs）
+export {
+    useDocumentExchange,
+    type DocumentCodec,
+    type DocumentExchange,
+} from './useDocumentExchange'
 export { useHistory, type HistoryAvailability } from './useHistory'
 export { useCnTheme, type CnTheme } from './useCnTheme'
 export { useSelection } from './useSelection'

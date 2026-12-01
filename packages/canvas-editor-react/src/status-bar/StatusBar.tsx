@@ -40,7 +40,7 @@ import { useTransientFeedback } from '../shared/useTransientFeedback'
 import { useViewport } from '../shared/useViewport'
 import { formatLayerPath } from './layerPathLabel'
 import { formatLayerGeometry } from './layerGeometryLabel'
-import { useDoc } from './useDoc'
+import { useDoc } from '../shared/useDoc'
 import './StatusBar.css'
 
 export interface StatusBarProps {

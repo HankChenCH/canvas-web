@@ -182,7 +182,7 @@ describe('HelpDialog：三路关闭', () => {
         // 再开：面板内 pointerdown 不关（只认遮罩自身）
         show()
         const panel = dialogEl()
-        expect(panel).not.toBeNull()
+        if (panel === null) throw new Error('帮助面板未渲染')
         fireEvent.pointerDown(panel, { bubbles: true })
         expect(dialogEl()).not.toBeNull()
     })

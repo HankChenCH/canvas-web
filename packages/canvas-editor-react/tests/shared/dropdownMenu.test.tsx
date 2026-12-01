@@ -131,7 +131,7 @@ describe('DropdownMenu：收起三路', () => {
     it('分发即收：点击可用项执行 run 并收起', async () => {
         await openByClick()
         const first = itemEls()[0]
-        expect(first).toBeDefined()
+        if (first === undefined) throw new Error('菜单项未渲染')
         fireEvent.click(first)
         await act(async () => {})
         expect(runs).toEqual(['forward'])
