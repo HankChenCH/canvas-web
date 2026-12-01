@@ -89,13 +89,14 @@ jobs:
 
             # 失败工件上传（spec 20261201-1a6b 实现决策 5，工单 20261201-7041）：
             # 各层红时传该层产物（trace/失败截图/HTML 报告），两层独立命名可区分；
-            # 成功运行两步都跳过、零存储占用。条件用 step outcome 而非 job 级
-            # failure()——冒烟层红会跳过像素层（skipped ≠ failure），避免像素层
-            # 上传步误把冒烟产物挂到像素名下
+            # 成功运行两步都跳过、零存储占用。条件 = failure() && step outcome——
+            # GitHub 对不含状态函数的 if 表达式自动前置 success()（两连红实录
+            # run 46550898726/46551428128：表达式再对，success() 恒假即整条恒假），
+            # 必须显式带 failure() 才轮到 outcome 求值。outcome 细分仍保留：冒烟层
+            # 红跳过像素层（skipped ≠ failure），防像素名下误挂冒烟产物
             - name: 上传冒烟层失败工件
-              # 连字符 id 必须括号记法：steps.e2e-smoke 会被表达式解析成减法恒假
-              # （首个 run 46550898726 实录：像素红但上传步 skipped）
-              if: steps['e2e-smoke'].outcome == 'failure'
+              # 连字符 id 用括号记法（steps.e2e-smoke 会被解析成减法）
+              if: failure() && steps['e2e-smoke'].outcome == 'failure'
               uses: actions/upload-artifact@v4
               with:
                   name: e2e-smoke-failure-report
@@ -103,7 +104,7 @@ jobs:
                       e2e/test-results/
                       e2e/playwright-report/
             - name: 上传像素层失败工件
-              if: steps['e2e-pixel'].outcome == 'failure'
+              if: failure() && steps['e2e-pixel'].outcome == 'failure'
               uses: actions/upload-artifact@v4
               with:
                   name: e2e-pixel-failure-report
