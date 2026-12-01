@@ -1,0 +1,63 @@
+/**
+ * 画布表面组件样式（vue 包 CanvasSurface.vue scoped 样式的 react 镜像）。
+ *
+ * 色令牌只出自 theme.css（镜像纪律同 vue 包）：本文件只做布局几何与令牌消费
+ * （var()），零硬编码主题色。构建期由 vite lib mode 抽取进 dist/style.css
+ * （publishConfig 出口随工票 0433 收口挂出）。
+ * 几何/尺寸类局部变量留组件；类名与 vue 包同源（.cn-surface 族），宿主主题
+ * 根类清单消费同一份 theme.css。
+ */
+
+.cn-surface {
+    position: relative;
+    overflow: hidden;
+    /* 触屏手势不与画布导航争抢；拖拽期间不选中文本 */
+    touch-action: none;
+    user-select: none;
+}
+
+.cn-surface__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.cn-surface__canvas--overlay {
+    pointer-events: none;
+}
+
+.cn-surface--pannable {
+    cursor: grab;
+}
+
+.cn-surface--panning {
+    cursor: grabbing;
+}
+
+/* 拖文件悬停高亮：用色消费 theme.css 共享令牌——淡底 --cn-accent-soft、虚线
+   --cn-accent-line、提示胶囊底/字 --cn-bar-bg/--cn-accent；根类 .cn-surface 在
+   主题消费根类清单内。dashed 边框 + 半透明底浮在内容上，pointer-events:none
+   不拦 drop 落点 */
+.cn-surface__drop-hint {
+    position: absolute;
+    inset: 8px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cn-accent-soft);
+    border: 2px dashed var(--cn-accent-line);
+    border-radius: 12px;
+    pointer-events: none;
+}
+
+.cn-surface__drop-hint-text {
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: var(--cn-bar-bg);
+    color: var(--cn-accent);
+    font-size: 13px;
+    line-height: 1.4;
+}

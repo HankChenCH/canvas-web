@@ -4,4 +4,8 @@
  * 对齐浮条、标尺、参考线层）随工票 20261201-fee5 逐件补齐——出口面对等清单
  * 白名单按档摘除（scripts/check-export-parity.mjs）。
  */
+export { CanvasSurface, type CanvasSurfaceProps, type CanvasSurfaceReady } from './CanvasSurface'
+export { drawCreateRubberBand } from './createBand'
+export { createGizmoOverlayPainter, drawSelectionGizmo, type GizmoOptions } from './gizmo'
 export { createRafScheduler } from './scheduler'
+export { useDpr, watchDprChanges } from './useDpr'

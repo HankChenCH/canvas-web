@@ -36,6 +36,8 @@ export default defineConfig({
                 shared: 'src/shared/index.ts',
             },
             formats: ['es'],
+            // 组件样式统一抽到 dist/style.css，出口 ./style.css 随工票 0433 收口挂出
+            cssFileName: 'style',
         },
         rollupOptions: {
             // peer 依赖 react 必须 external——内嵌会与宿主形成双 React 实例
