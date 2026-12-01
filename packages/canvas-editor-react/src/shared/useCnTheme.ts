@@ -74,9 +74,13 @@ export function useCnTheme(options?: {
 
     if (storageKey !== undefined) {
         const stored = readStoredTheme(storageKey)
-        if (stored !== null) {
+        if (stored !== null && stored !== theme) {
             theme = stored
-            emit() // 持久化值回灌单例：多组件读数同步
+            // 持久化值回灌单例：多组件读数同步。通知延到微任务——本函数在渲染期
+            // 执行（React hook 体），同步 emit 会对其他已挂载组件 render 期 setState
+            // （React 规则违例告警）；本组件快照经 useSyncExternalStore 即取新值，
+            // 信号写入 apply() 不经通知路径、同步生效
+            queueMicrotask(emit)
         }
     }
 
