@@ -9,10 +9,31 @@
  * 改键位自动跟随。帮助面板展示件与散落组件的键位提示（状态栏 tooltip/右键菜单/
  * 图层面板，后续工票镜像）经 shortcutActionLabel 直查。
  */
-import type { EditorShortcutAction, ShortcutCombo } from '@hankchen/canvas-editor'
+import type { EditorShortcutAction, EditorShortcutGroup, ShortcutCombo } from '@hankchen/canvas-editor'
 import { DEFAULT_EDITOR_SHORTCUTS } from '@hankchen/canvas-editor'
 
 export type ShortcutPlatform = 'mac' | 'win'
+
+/** 分节渲染顺序（条目在节内的顺序 = 注册表声明序；分组展示名与分节序归本包——
+ *  内核注册表只定 group 枚举域，中文展示名与分节序是 UI 关注点） */
+export const SHORTCUT_GROUP_ORDER: readonly EditorShortcutGroup[] = [
+    'history',
+    'clipboard',
+    'layer',
+    'text',
+    'view',
+    'help',
+]
+
+/** 分组中文展示名（归本包，帮助面板分节标题） */
+export const SHORTCUT_GROUP_LABELS: Record<EditorShortcutGroup, string> = {
+    history: '历史',
+    clipboard: '剪贴板',
+    layer: '图层',
+    text: '文本',
+    view: '视图',
+    help: '帮助',
+}
 
 /** 非打印键键帽映射（key 小写归一形态 → 显示符号；字母键另行大写展示） */
 const KEY_DISPLAY: Record<string, string> = {
