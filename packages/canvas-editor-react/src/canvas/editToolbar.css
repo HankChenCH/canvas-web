@@ -1,0 +1,165 @@
+/**
+ * 编辑浮层工具条样式（vue 包 EditOverlayToolbar.vue scoped 样式的 react 镜像）。
+ * 用色消费 theme.css 共享令牌（editor-theme spec §2.1 铁律）：根类
+ * .cn-edit-toolbar 在主题消费根类清单内，令牌随 html 主题信号明暗切换；本文件只
+ * 做布局几何与令牌消费（var()），零硬编码主题色。
+ */
+
+.cn-edit-toolbar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 30;
+    display: inline-flex;
+    align-items: stretch;
+    gap: 2px;
+    padding: 3px;
+    background: var(--cn-bg-elevated);
+    border: 1px solid var(--cn-line);
+    border-radius: 8px;
+    box-shadow: var(--cn-shadow-sm);
+    /* 屏幕恒定尺寸：定位换算给屏幕像素（useTextEditing.toolbarStyle），自身不再
+       有任何 scale 变换——zoom 只动锚点不动尺寸 */
+    /* 透明点击面里的可交互件：工具条本体可点，不阻画布其余事件 */
+    pointer-events: auto;
+    user-select: none;
+}
+
+/* 段间细分隔（样式段视觉分组） */
+.cn-edit-toolbar__segment + .cn-edit-toolbar__segment {
+    margin-left: 2px;
+    padding-left: 3px;
+    border-left: 1px solid var(--cn-line);
+}
+
+.cn-edit-toolbar__segment {
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 5px;
+}
+
+/* 对齐组：两下拉相邻同组，组内不加分隔线，仅留呼吸空隙 */
+.cn-edit-toolbar__align-group {
+    gap: 2px;
+}
+
+.cn-edit-toolbar__item {
+    padding: 3px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--cn-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cn-edit-toolbar__item:hover {
+    color: var(--cn-fg);
+}
+
+.cn-edit-toolbar__item--active {
+    background: var(--cn-accent-soft);
+    color: var(--cn-accent);
+    cursor: default;
+}
+
+/* 图标键（换行开关/对齐触发钮）：文字键窄一档 */
+.cn-edit-toolbar__icon-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 6px;
+}
+
+/* 下拉触发钮：当前值/当前态 + ▾ 指示的同排小组合 */
+.cn-edit-toolbar__menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.cn-edit-toolbar__caret {
+    font-size: 10px;
+    line-height: 1;
+    color: var(--cn-muted);
+}
+
+/* 字体下拉：紧凑（清单外引用由选项面兜底，不撑条） */
+.cn-edit-toolbar__font {
+    max-width: 110px;
+    height: 22px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--cn-fg);
+    font-size: 11px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.cn-edit-toolbar__font:focus-visible {
+    outline: 1px solid var(--cn-accent);
+}
+
+.cn-edit-toolbar__font option {
+    background: var(--cn-bg-elevated);
+    color: var(--cn-fg);
+}
+
+/* 字号步进：− / 读数 / + 三件紧凑一排；读数框隐藏原生 spinner（自绘步进键） */
+.cn-edit-toolbar__mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--cn-muted);
+    cursor: pointer;
+}
+
+.cn-edit-toolbar__mini:hover {
+    color: var(--cn-fg);
+}
+
+.cn-edit-toolbar__size {
+    width: 34px;
+    height: 20px;
+    padding: 0 2px;
+    border: 1px solid var(--cn-line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--cn-fg);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    appearance: textfield;
+}
+
+.cn-edit-toolbar__size::-webkit-outer-spin-button,
+.cn-edit-toolbar__size::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.cn-edit-toolbar__size:focus-visible {
+    outline: 1px solid var(--cn-accent);
+}
+
+/* 字色拾色：原生取色器紧凑方块（色值语义同 ColorField——只吐 #rrggbb） */
+.cn-edit-toolbar__color {
+    width: 24px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--cn-line);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.cn-edit-toolbar__color:focus-visible {
+    outline: 1px solid var(--cn-accent);
+}

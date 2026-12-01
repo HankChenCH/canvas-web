@@ -1,0 +1,57 @@
+/**
+ * 文本编辑 overlay 样式（vue 包 TextEditingOverlay.vue scoped 样式的 react 镜像）。
+ * 色令牌只出自 theme.css（镜像纪律同 vue 包）：本文件只做布局几何与令牌消费
+ * （var()），零硬编码主题色。类名与 vue 包同源（.cn-text-overlay 族），宿主主题
+ * 根类清单消费同一份 theme.css。
+ */
+
+.cn-text-overlay {
+    position: absolute;
+    inset: 0;
+    /* 透明点击面：只有 textarea 本身可交互，画布事件不受阻 */
+    pointer-events: none;
+}
+
+.cn-text-overlay__textarea {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    border: 0;
+    outline: none;
+    resize: none;
+    overflow: hidden;
+    background: transparent;
+    /* 盒背景/边框由内容层 canvas 照常绘制（内容层只跳绘文字），textarea 透明叠放 */
+    user-select: text;
+    pointer-events: auto;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    padding: 0; /* 实际 padding 由 :style 按图层 shape/对齐注入 */
+}
+
+/* 诊断提示条（expression-syntax-diagnostics；edit-overlay-toolbar 改挂工具条左端
+   外侧）：与工具条同屏幕恒定系（定位换算在 toolbarTagStyle）。用色消费 theme.css
+   共享令牌（editor-theme spec §2.1 铁律）：底/字走 --cn-bar-bg/--cn-danger（根类
+   .cn-text-overlay 在主题消费根类清单内），描边取 danger 40% 透明（color-mix 派生
+   随主题换 hue）。 */
+.cn-text-overlay__diagnostic {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: 240px; /* 屏幕恒定尺寸（随工具条系），超宽省略 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 6px;
+    border: 1px solid color-mix(in srgb, var(--cn-danger) 40%, transparent);
+    border-radius: 4px;
+    background: var(--cn-bar-bg);
+    color: var(--cn-danger);
+    font-size: 12px;
+    line-height: 16px;
+    pointer-events: none; /* 被动浮示：不劫持画布指针（不可点选不拦截） */
+    user-select: none;
+}
