@@ -121,6 +121,7 @@ export function PairField({ field, modelValue, className, displays, onSubCommit 
                                 className={`cn-field cn-field--number min-w-0 flex-1 ${numberField}${display?.preview === true ? ' cn-field--preview' : ''}`}
                                 type="number"
                                 disabled
+                                readOnly
                                 aria-label={item.label}
                                 value={displayValue(item)}
                                 placeholder={item.auto?.placeholder ?? ''}

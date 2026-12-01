@@ -64,6 +64,11 @@ export function ColorField({ field, modelValue, className, onInput, onChange }: 
         onChange(raw)
     }
 
+    // 非受控 + key 重同步（vue 版 :value=model + @change 的对位）：键入期
+    // 文档值不变则不打扰输入现场（自由编辑），blur 收口后按文档值重挂回显
+    const textDraftRef = useRef<HTMLInputElement | null>(null)
+    const textValue = model ?? ''
+
     return (
         <span className={`cn-color flex min-w-0 flex-1 items-center gap-1.5${className !== undefined ? ` ${className}` : ""}`}>
             {field.nullable === true && (
@@ -84,9 +89,11 @@ export function ColorField({ field, modelValue, className, onInput, onChange }: 
                 onBlur={onSwatchFinish}
             />
             <input
+                ref={textDraftRef}
+                key={`${textValue}:${enabled ? 'on' : 'off'}`}
                 className={`cn-color__text min-w-0 flex-1 ${fieldBase}`}
                 type="text"
-                value={model ?? ''}
+                defaultValue={textValue}
                 disabled={!enabled}
                 placeholder="无"
                 onBlur={onTextFinish}
