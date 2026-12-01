@@ -93,7 +93,9 @@ jobs:
             # failure()——冒烟层红会跳过像素层（skipped ≠ failure），避免像素层
             # 上传步误把冒烟产物挂到像素名下
             - name: 上传冒烟层失败工件
-              if: steps.e2e-smoke.outcome == 'failure'
+              # 连字符 id 必须括号记法：steps.e2e-smoke 会被表达式解析成减法恒假
+              # （首个 run 46550898726 实录：像素红但上传步 skipped）
+              if: steps['e2e-smoke'].outcome == 'failure'
               uses: actions/upload-artifact@v4
               with:
                   name: e2e-smoke-failure-report
@@ -101,7 +103,7 @@ jobs:
                       e2e/test-results/
                       e2e/playwright-report/
             - name: 上传像素层失败工件
-              if: steps.e2e-pixel.outcome == 'failure'
+              if: steps['e2e-pixel'].outcome == 'failure'
               uses: actions/upload-artifact@v4
               with:
                   name: e2e-pixel-failure-report
