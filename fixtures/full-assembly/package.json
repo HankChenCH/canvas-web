@@ -8,7 +8,7 @@
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {
-        "@hankchen/canvas": "^2.1.0",
+        "@hankchen/canvas": "^2.2.0",
         "@hankchen/canvas-browser-renderer": "workspace:*",
         "@hankchen/canvas-editor": "workspace:*"
     },
