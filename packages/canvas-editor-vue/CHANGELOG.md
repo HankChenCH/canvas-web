@@ -2,6 +2,10 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 2.2.2 - 2026-12-01
+
+- 依赖区间 caret 形态兑现（registry 类型缝隙，need 20261201-0a77 / spec 20261201-ecbe 实现决策 2，编排 fix-forward 续发）：本版起发布面 `@hankchen/canvas-editor` 为 `^2.2.1` caret（源区间 `workspace:^`）；2.2.1 发布面为精确 `2.2.1`（见下条目备注）——存量装 2.2.1 的宿主升本 patch 即得 caret；本包零代码改动
+
 ## 2.2.1 - 2026-12-01
 
 - 依赖区间收口（registry 类型缝隙，need 20261201-0a77 / spec 20261201-ecbe 实现决策 2）：`@hankchen/canvas-editor` 依赖升 `2.2.1`，脱离 2.2.0 发布面对坏组合 editor@2.2.0 的精确钉挂；本包零代码改动
