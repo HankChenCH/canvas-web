@@ -110,8 +110,10 @@ export function useExpressionDiagnostics(options: {
             }
         }
         return undefined
-        // elRef 变化由 targetRef 回调触发组件重渲染（React 19 ref 形态），这里
-        // 以重渲染驱动的重新挂载收口换绑
+        // 换绑收口：ref 回调挂载不触发组件重渲染（React 19 只改 ref 回调的
+        // cleanup 返回形态），重挂依赖宿主的渲染驱动——宿主条件渲染 textarea 的
+        // 同一次渲染既挂 ref 又跑本无依赖 effect，监听随元素在场收口；挂上后
+        // 不重挂（处理器读 elRef 现值，无过期闭包）
     })
 
     // enabled 关闭即清值（诊断恒空）
