@@ -5,8 +5,9 @@
 - **腿 2 · 全装配**：[`full-assembly/`](./full-assembly/)——Canvas2DBackend +
   Materializer + 字体注册 + 导出 API + `EditorSession.attachContentBackend`
   装配链（本票 20261201-37c2 落地）。
-- **腿 1 · README 最小用法**：三份 README 代码块原样抽为夹具（后续票落地，
-  预定 `readme-minimal/`；夹具 ↔ README 内容一致性比对同票接线）。
+- **腿 1 · README 最小用法**：[`readme-minimal/`](./readme-minimal/)——三份 README
+  最小用法块原样抽为夹具（`scripts/readme-fixture-sync.mjs` 从 README 定界符抽块
+  写文件；`check:fixture-sync` 锁 README 块 ↔ 夹具同步，票 20261201-7903 落地）。
 
 夹具只过 `tsc --noEmit`（类型护栏），**不执行渲染**（spec 非目标：不做夹具运行时执行）。
 
