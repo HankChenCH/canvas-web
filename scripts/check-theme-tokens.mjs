@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// 主题令牌同源检查（spec 20261201-d840 测试决策 seam 2，lint 级）：
+// 主题令牌同源检查（spec 20261201-d840 测试决策 seam 2，lint 级；spec
+// 20261201-359b FR-5 扩值比对）：
 // 比对 canvas-editor-vue / canvas-editor-react 两包 theme.css 的自定义属性
-// （--cn-* 令牌）名集合——任一包单边增删令牌即红，输出差异令牌清单（spec FR-5
-// 异常流负向验证条目）。
+// （--cn-* 令牌）名集合与字面量值——任一包单边增删令牌、或同名令牌值漂移
+// 即红，输出差异令牌与两侧值清单（spec FR-5 异常流负向验证条目）。
 //
 // 事实源：两包 package.json exports 的 ./theme.css 出口（单源接线，漂移即找不到
 // 目标文件而红）。可独立运行：node scripts/check-theme-tokens.mjs
@@ -36,11 +37,16 @@ function themeCssPath(pkgName) {
 }
 
 /**
- * 提取 css 文件中「定义」的自定义属性名集合（声明 `--x:`；var() 消费不冒号
- * 结尾，不计入）。对账显式拒绝重复定义间的命名冲突不适用——同名令牌跨选择器
- * 重复定义是主题覆盖的正常形态，集合语义按名去重。
+ * 提取 css 文件中「定义」的自定义属性：名集合与按名收集的字面量值序列
+ * （声明 `--x: 值;`；var() 消费不冒号结尾，不计入）。同名令牌跨选择器重复
+ * 定义是主题覆盖的正常形态（夜间/日间块各一处）——名集合按名去重，值收集
+ * 为声明序列表逐处比对（任一处漂移即红，不取 last-wins 以免漏掉首处定义）。
+ *
+ * 值口径 = 字面量文本全等（spec 20261201-359b FR-5，不做 css 语义解析）：
+ * 首尾 trim 沿名集合比对既有规整先例；引号、大小写、内部空白（跨行续行）
+ * 一律不规整——镜像文件的格式差异也是字面量差异，红即人工对齐。
  */
-function tokenNames(cssFile, label) {
+function tokenTable(cssFile, label) {
   let css;
   try {
     css = readFileSync(cssFile, "utf8");
@@ -52,25 +58,59 @@ function tokenNames(cssFile, label) {
   for (const match of css.matchAll(/--[A-Za-z][\w-]*\s*:/g)) {
     names.add(match[0].replace(/\s*:$/, "").trim());
   }
-  return names;
+  const values = new Map();
+  for (const match of css.matchAll(/(--[A-Za-z][\w-]*)\s*:\s*([^;{}]*);/g)) {
+    const occurrences = values.get(match[1]) ?? [];
+    occurrences.push(match[2].trim());
+    values.set(match[1], occurrences);
+  }
+  return { names, values };
+}
+
+/** 差异清单展示：多处定义带处序号；跨行字面量把换行显式标出保单行可读 */
+function displayValues(occurrences) {
+  const shown = occurrences.map((value) => value.replace(/\n/g, "\\n"));
+  return shown.length === 1
+    ? shown[0]
+    : shown.map((value, index) => `第${index + 1}处 ${value}`).join(" / ");
 }
 
 // ---------- 比对 ----------
 
 const sides = PACKAGES.map((pkgName) => {
   const file = themeCssPath(pkgName);
-  return { pkgName, file, names: file === null ? null : tokenNames(file, pkgName) };
+  return { pkgName, file, table: file === null ? null : tokenTable(file, pkgName) };
 });
 
-if (sides.every((s) => s.names instanceof Set) && sides.length === 2) {
+if (sides.every((s) => s.table !== null) && sides.length === 2) {
   const [vue, react] = sides;
-  const onlyInVue = [...vue.names].filter((n) => !react.names.has(n)).sort();
-  const onlyInReact = [...react.names].filter((n) => !vue.names.has(n)).sort();
+  const onlyInVue = [...vue.table.names].filter((n) => !react.table.names.has(n)).sort();
+  const onlyInReact = [...react.table.names].filter((n) => !vue.table.names.has(n)).sort();
   if (onlyInVue.length > 0) {
     fail(`仅 vue 包有的令牌（react 缺镜像）：\n  ${onlyInVue.join("\n  ")}`);
   }
   if (onlyInReact.length > 0) {
     fail(`仅 react 包有的令牌（vue 缺镜像）：\n  ${onlyInReact.join("\n  ")}`);
+  }
+  // 值比对（FR-5）：名集合一致的同名令牌，逐名比对声明序值列表
+  const drifted = [...vue.table.names]
+    .filter((n) => react.table.names.has(n))
+    .filter((n) => {
+      const vueValues = vue.table.values.get(n) ?? [];
+      const reactValues = react.table.values.get(n) ?? [];
+      return (
+        vueValues.length !== reactValues.length ||
+        vueValues.some((value, index) => value !== reactValues[index])
+      );
+    })
+    .sort()
+    .map((name) => {
+      const vueValues = displayValues(vue.table.values.get(name) ?? []);
+      const reactValues = displayValues(react.table.values.get(name) ?? []);
+      return `  ${name}\n    vue   = ${vueValues}\n    react = ${reactValues}`;
+    });
+  if (drifted.length > 0) {
+    fail(`同名令牌值漂移（字面量不一致）${drifted.length} 个：\n${drifted.join("\n")}`);
   }
 }
 
@@ -83,5 +123,5 @@ if (problems.length > 0) {
 }
 const [vue, react] = sides;
 console.log(
-  `主题令牌同源检查：绿（vue/react 两包 theme.css 令牌名集合一致，共 ${vue.names.size} 个令牌）`,
+  `主题令牌同源检查：绿（vue/react 两包 theme.css 令牌名与值一致，共 ${vue.table.names.size} 个令牌）`,
 );
