@@ -1,21 +1,9 @@
 [
   {
-    "subpath": "./layer-panel",
-    "side": "vue",
-    "symbol": "*",
-    "reason": "图层面板域整域归工票 20261201-bbc9 镜像，落地面时摘除本条"
-  },
-  {
     "subpath": "./panel-theme.css",
     "side": "vue",
     "symbol": "*",
     "reason": "vue 包历史兼容 shim（@import theme.css）；react 无历史出口包袱不镜像，spec 出口面枚举不含此子路径"
-  },
-  {
-    "subpath": "./status-bar",
-    "side": "vue",
-    "symbol": "*",
-    "reason": "状态栏域整域归工票 20261201-bbc9 镜像，落地面时摘除本条"
   },
   {
     "subpath": "./canvas",
@@ -112,65 +100,5 @@
     "side": "react",
     "symbol": "CanvasSurfaceProps",
     "reason": "React 函数组件形态的 props 契约类型；vue 侧 defineProps 无导出对应物"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "DATA_SOURCE_GATE_HINT",
-    "reason": "数据源 schema 声明切片随消费域工票镜像（图层面板表格表单 20261201-bbc9、属性面板 20261201-af5f）"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "DropdownMenu",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "DropdownMenuController",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "DropdownMenuEntry",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "DropdownMenuItem",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "DropdownMenuSlotProps",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "HelpDialog",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "useDataSourceSchema",
-    "reason": "数据源 schema 声明切片随消费域工票镜像（图层面板表格表单 20261201-bbc9、属性面板 20261201-af5f）"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "useDataSourceSchemaRejection",
-    "reason": "数据源 schema 声明切片随消费域工票镜像（图层面板表格表单 20261201-bbc9、属性面板 20261201-af5f）"
-  },
-  {
-    "subpath": "./shared",
-    "side": "vue",
-    "symbol": "useDropdownMenu",
-    "reason": "面板呈现件与下拉底座（呈现件 + 开合 composable）随消费域面板工票（20261201-af5f/bbc9）镜像"
   }
 ]

@@ -13,6 +13,18 @@
 export { isEditableEventTarget } from './editableTarget'
 export { FONT_PICKER_KEY, injectFontPicker, type FontPickerContext } from './fontPicker'
 export { ARM_LAYER_CREATE_HINT, detectShortcutPlatform, shortcutActionLabel } from './shortcutsHelp'
+// 下拉底座 + 帮助面板展示件 + schema 声明切片（工票 20261201-bbc9 档：面板呈现件
+// 与开合底座随消费域面板工票镜像，白名单按档摘除 scripts/export-parity.whitelist.json）
+export { HelpDialog } from './HelpDialog'
+export { DropdownMenu } from './DropdownMenu'
+export {
+    useDropdownMenu,
+    type DropdownMenuController,
+    type DropdownMenuEntry,
+    type DropdownMenuItem,
+    type DropdownMenuSlotProps,
+} from './useDropdownMenu'
+export { DATA_SOURCE_GATE_HINT, useDataSourceSchema, useDataSourceSchemaRejection } from './useDataSourceSchema'
 export { useHistory, type HistoryAvailability } from './useHistory'
 export { useCnTheme, type CnTheme } from './useCnTheme'
 export { useSelection } from './useSelection'

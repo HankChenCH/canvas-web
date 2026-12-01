@@ -44,16 +44,19 @@ describe('包形制断言（seam 1，黑盒）', () => {
         })
     })
 
-    it('开发期 exports 含已落地域出口：. 、./canvas 、./property-panel 、./shared 、./theme.css', () => {
-        // 65de 落地 canvas 域四出口；af5f 落地属性面板域补 ./property-panel
-        // （layer-panel/status-bar 归 bbc9 落地时再补，spec FR-6 终态六子路径）
+    it('开发期 exports 含已落地域出口：. 、./canvas 、./property-panel 、./layer-panel 、./status-bar 、./shared 、./theme.css', () => {
+        // 65de 落地 canvas 域四出口；af5f 补 ./property-panel；bbc9 补
+        // ./layer-panel 与 ./status-bar——spec FR-6 终态六子路径齐
+        // （./style.css 聚合出口归 0433 包形制票，spec 决策 1/6）
         expect(Object.keys(pkg.exports).sort()).toEqual(
-            ['.', './canvas', './property-panel', './shared', './theme.css'].sort(),
+            ['.', './canvas', './property-panel', './layer-panel', './status-bar', './shared', './theme.css'].sort(),
         )
         // 源码直出形制（根 AGENTS.md 双轨 gotcha）：开发期出口指向 src，不指 dist
         expect(pkg.exports['.']).toMatchObject({ default: './src/index.ts' })
         expect(pkg.exports['./canvas']).toMatchObject({ default: './src/canvas/index.ts' })
         expect(pkg.exports['./property-panel']).toMatchObject({ default: './src/property-panel/index.ts' })
+        expect(pkg.exports['./layer-panel']).toMatchObject({ default: './src/layer-panel/index.ts' })
+        expect(pkg.exports['./status-bar']).toMatchObject({ default: './src/status-bar/index.ts' })
         expect(pkg.exports['./shared']).toMatchObject({ default: './src/shared/index.ts' })
         expect(pkg.exports['./theme.css']).toBe('./src/theme.css')
     })
@@ -73,6 +76,9 @@ describe('包形制断言（seam 1，黑盒）', () => {
         expect(reactDist['./shared']).toEqual(vueDist['./shared'])
         // canvas 域形制同构（vue 同名子路径为基准，只比形制不比路径外的值）
         expect(reactDist['./canvas']).toEqual(vueDist['./canvas'])
+        // bbc9 两域 dist 切换形制同构（vue 同名子路径为基准）
+        expect(reactDist['./layer-panel']).toEqual(vueDist['./layer-panel'])
+        expect(reactDist['./status-bar']).toEqual(vueDist['./status-bar'])
         // theme.css 落 dist（vue 的 theme.css 同形制：字符串指向 dist）
         expect(reactDist['./theme.css']).toBe('./dist/theme.css')
         expect(reactDist['./theme.css']).toBe(vueDist['./theme.css'])
