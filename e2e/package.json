@@ -9,6 +9,9 @@
         "e2e:pixel": "playwright test --config playwright.pixel.config.ts",
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
+    "dependencies": {
+        "@hankchen/canvas-browser-renderer": "workspace:*"
+    },
     "devDependencies": {
         "@playwright/test": "~1.64.0",
         "@types/node": "^26.6.2",

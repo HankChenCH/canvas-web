@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>像素抽样重点页：QR 物化</title>
+    <!-- e2e 像素抽样层专用页（spec 20261201-1a6b 实现决策 1，工单 20261201-1d45）：
+         仅服务 pnpm e2e:pixel，与编辑器主壳（index.html）互不影响；断言面 = canvas
+         位图读取（getImageData，seam 1 黑盒），页面壳样式不进画面。 -->
+    <style>
+      body {
+          margin: 0;
+          background: #ffffff;
+      }
+      main {
+          padding: 0;
+      }
+      canvas {
+          display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main data-pixel-page>
+      <canvas data-pixel-canvas width="0" height="0">浏览器不支持 canvas</canvas>
+    </main>
+    <script type="module" src="/src/qrPixelPage.ts"></script>
+  </body>
+</html>
