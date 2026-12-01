@@ -8,6 +8,7 @@
  *
  * 依赖方向（spec「仓库与边界」）：
  *   editor-vue → editor → { canvas, browser-renderer }
+ *   editor-react → editor（不得依赖 editor-vue，逻辑自持镜像）
  *   browser-renderer → canvas
  *
  * @type {import('dependency-cruiser').IConfiguration}
@@ -30,6 +31,13 @@ module.exports = {
             severity: 'error',
             from: { path: '^packages/(canvas|canvas-browser-renderer|canvas-editor)/src/' },
             to: { path: 'node_modules/(vue/|@vue/)' },
+        },
+        {
+            name: 'core-no-react',
+            comment: '红线：文档模型/渲染后端/内核不得依赖 React——框架绑定只允许出现在 editor-react 与 playground',
+            severity: 'error',
+            from: { path: '^packages/(canvas|canvas-browser-renderer|canvas-editor)/src/' },
+            to: { path: 'node_modules/(react/|react-dom/|@react/)' },
         },
         {
             name: 'renderer-only-depends-on-canvas',
@@ -61,6 +69,13 @@ module.exports = {
             severity: 'error',
             from: { path: '^packages/canvas-editor-vue/src/' },
             to: { path: '^(packages/(canvas$|canvas/|canvas-browser-renderer/)|playground/)' },
+        },
+        {
+            name: 'editor-react-only-depends-on-editor',
+            comment: '红线：React 绑定只许依赖 editor 内核，不得依赖 editor-vue（逻辑自持镜像）或绕过内核直连 canvas/browser-renderer',
+            severity: 'error',
+            from: { path: '^packages/canvas-editor-react/src/' },
+            to: { path: '^(packages/(canvas$|canvas/|canvas-browser-renderer/|canvas-editor-vue/)|playground/)' },
         },
         // —— editor-vue 包内域纪律（2026-09 分域）：域间禁止横向 import，
         //    跨域消费收口 shared；shared 是被依赖层不得反向依赖任何域。
@@ -98,6 +113,43 @@ module.exports = {
             severity: 'error',
             from: { path: '^packages/canvas-editor-vue/src/status-bar/' },
             to: { path: '^packages/canvas-editor-vue/src/(canvas|property-panel|layer-panel)/' },
+        },
+        // —— editor-react 包内域纪律（2026-12 分域，与 editor-vue 同款）：
+        //    shared 切片桥是被依赖层不得反向依赖任何域；域间禁止横向 import。
+        {
+            name: 'editor-react-shared-isolation',
+            comment: '域纪律：shared 切片桥是被依赖层，不得反向 import 任何域',
+            severity: 'error',
+            from: { path: '^packages/canvas-editor-react/src/shared/' },
+            to: { path: '^packages/canvas-editor-react/src/(canvas|property-panel|layer-panel|status-bar)/' },
+        },
+        {
+            name: 'editor-react-canvas-isolation',
+            comment: '域纪律：画布域不得横引属性面板/图层/状态栏域',
+            severity: 'error',
+            from: { path: '^packages/canvas-editor-react/src/canvas/' },
+            to: { path: '^packages/canvas-editor-react/src/(property-panel|layer-panel|status-bar)/' },
+        },
+        {
+            name: 'editor-react-property-panel-isolation',
+            comment: '域纪律：属性面板域不得横引画布/图层/状态栏域',
+            severity: 'error',
+            from: { path: '^packages/canvas-editor-react/src/property-panel/' },
+            to: { path: '^packages/canvas-editor-react/src/(canvas|layer-panel|status-bar)/' },
+        },
+        {
+            name: 'editor-react-layer-panel-isolation',
+            comment: '域纪律：图层面板域不得横引画布/属性面板/状态栏域',
+            severity: 'error',
+            from: { path: '^packages/canvas-editor-react/src/layer-panel/' },
+            to: { path: '^packages/canvas-editor-react/src/(canvas|property-panel|status-bar)/' },
+        },
+        {
+            name: 'editor-react-status-bar-isolation',
+            comment: '域纪律：状态栏域不得横引画布/属性面板/图层面板域',
+            severity: 'error',
+            from: { path: '^packages/canvas-editor-react/src/status-bar/' },
+            to: { path: '^packages/canvas-editor-react/src/(canvas|property-panel|layer-panel)/' },
         },
         // —— editor 内核分层纪律（2026-09 分层）：session → {spatial, editing, shared}、
         //    editing → shared、spatial → shared、shared → ∅，下层禁引上层。
