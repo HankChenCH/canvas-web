@@ -1,0 +1,113 @@
+/**
+ * 参考线层样式（vue 包 GuidesOverlay.vue scoped 样式的 react 镜像）。线色/辉光
+ * 消费 theme.css 共享令牌（editor-theme spec §2.1 铁律）：根类 .cn-guides 在主题
+ * 消费根类清单内，--cn-guide-* / --cn-snap-* 色令牌已迁入 theme.css，随 html 主题
+ * 信号明暗切换。参考线与吸附线的视觉区分：参考线实线、驻留；吸附线虚线、瞬时
+ * 回显。命中条厚度/虚线齿距/收边圆角等几何留 CSS 变量供宿主覆盖。圆角与壳层
+ * 同族（12px）：满幅线体裁在壳圆角内，不顶出画布卡片收边。
+ */
+
+.cn-guides {
+    --cn-snap-dash: 4px;
+    --cn-guide-hit: 9px;
+    /* 满幅线体的壳内收边圆角：缺省与 Playground 壳层同族（12px），壳圆角不同的
+       宿主覆盖此变量——收边几何归宿主（挂载契约），组件只出覆盖缝 */
+    --cn-guide-clip-radius: 12px;
+
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--cn-guide-clip-radius);
+    pointer-events: none;
+    user-select: none;
+}
+
+/* 参考线：透明命中条承事件，可见细线叠在条中线（::after）——条加宽抓取面 */
+.cn-guides__guide {
+    position: absolute;
+    pointer-events: auto;
+    /* 触屏拖回不与页面手势争抢（Ruler 条同款口径） */
+    touch-action: none;
+}
+
+.cn-guides__guide--vertical {
+    width: var(--cn-guide-hit);
+    transform: translateX(-50%);
+    cursor: ew-resize;
+}
+
+.cn-guides__guide--horizontal {
+    height: var(--cn-guide-hit);
+    transform: translateY(-50%);
+    cursor: ns-resize;
+}
+
+/* 参考线可见线体：纵横镜像共用线色与辉光，几何各自声明 */
+.cn-guides__guide--vertical::after,
+.cn-guides__guide--horizontal::after {
+    content: '';
+    position: absolute;
+    background: var(--cn-guide-line);
+    /* 细线辉光：亮/暗两种纸面内容上都读得出（实线是纯矩形，box-shadow 最省） */
+    box-shadow: 0 0 6px var(--cn-guide-glow);
+}
+
+.cn-guides__guide--vertical::after {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 0.5px);
+    width: 1px;
+}
+
+.cn-guides__guide--horizontal::after {
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+}
+
+/* 拖出预览：手势途中呈线，微透示意未落定；指针归标尺条，命中条语义关闭 */
+.cn-guides__guide--preview {
+    pointer-events: none;
+}
+
+.cn-guides__guide--preview::after {
+    opacity: 0.85;
+}
+
+/* 拖回途中弱化；悬到标尺条转删除色（落点判定面 elementFromPoint） */
+.cn-guides__guide--grabbed::after {
+    opacity: 0.75;
+}
+
+.cn-guides__guide--will-delete::after {
+    background: var(--cn-guide-will-delete);
+    box-shadow: 0 0 6px var(--cn-guide-will-delete-glow);
+}
+
+/* 吸附线：瞬时回显，虚线与参考线实线区分；密齿 4/4 比疏齿利落（齿长/齿距同值
+   由 --cn-snap-dash 一处定），辉光走 drop-shadow 沿虚线 alpha 出光（box-shadow
+   会连透明段一起框亮成实心矩形） */
+.cn-guides__snap {
+    position: absolute;
+    pointer-events: none;
+    filter: drop-shadow(0 0 3px var(--cn-snap-glow));
+}
+
+.cn-guides__snap--vertical {
+    width: 1px;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        var(--cn-snap-line) 0 var(--cn-snap-dash),
+        transparent var(--cn-snap-dash) calc(var(--cn-snap-dash) * 2)
+    );
+}
+
+.cn-guides__snap--horizontal {
+    height: 1px;
+    background-image: repeating-linear-gradient(
+        to right,
+        var(--cn-snap-line) 0 var(--cn-snap-dash),
+        transparent var(--cn-snap-dash) calc(var(--cn-snap-dash) * 2)
+    );
+}
