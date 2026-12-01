@@ -1,0 +1,31 @@
+name: registry-type-guard
+
+# registry 跨包类型互检——registry latest 模式（每日巡检，spec 20261201-ecbe 实现
+# 决策 4，工票 20261201-7903）：干净目录 npm 安装 published latest 包组（canvas +
+# editor + renderer + vue + react）→ npm ls 无冲突断言 → 两腿夹具（README 最小
+# 用法 + 全装配）同一 tsc 命令，抓跨仓漂移（js-canvas 侧核心演进引入的冲突当天
+# 可见）。定时巡检不挂 PR 门：合并前拦截由 ci.yml 的 workspace pack 模式 job
+# 承担（registry 模式只能检测已发布态，拦新改动必须走 workspace pack）。
+
+on:
+    schedule:
+        # 每日一次：UTC 21:00（北京时间次日 05:00），错开整点调度高峰
+        - cron: "0 21 * * *"
+    workflow_dispatch: {}
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    registry-latest:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+
+            - name: 跨包类型互检（registry latest 模式，两腿 + npm ls 断言）
+              run: bash scripts/registry-type-guard.sh registry

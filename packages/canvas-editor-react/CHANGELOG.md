@@ -2,6 +2,15 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 1.0.2 - 2026-12-01
+
+- 依赖区间 caret 形态兑现（registry 类型缝隙，need 20261201-0a77 / spec 20261201-ecbe 实现决策 2，编排 fix-forward 续发）：本版起发布面 `@hankchen/canvas-editor` 为 `^2.2.1` caret（源区间 `workspace:^`）；1.0.1 发布面为精确 `2.2.1`（见下条目备注）——存量装 1.0.1 的宿主升本 patch 即得 caret；本包零代码改动
+
+## 1.0.1 - 2026-12-01
+
+- 依赖区间收口（registry 类型缝隙，need 20261201-0a77 / spec 20261201-ecbe 实现决策 2）：`@hankchen/canvas-editor` 依赖升 `2.2.1`，脱离坏组合 editor@2.2.0 的精确钉挂；本包零代码改动。npm 首发 1.0.1（1.0.0 未发布 npm，包内容随本版一并上线）
+- 发布形态备注：本版发布面 editor 为精确 `2.2.1`（源区间 `workspace:*` 的打包语义）；决策 2 的 caret 形态（源区间 `workspace:^` → 发布面 `^2.2.1`）已入源，随后续 patch 版本兑现
+
 ## 1.0.0 - 2026-12-01
 
 首个公开发布（spec 20261201-d840 round 1：与 canvas-editor-vue 全面对等的 React 19 薄绑定）。

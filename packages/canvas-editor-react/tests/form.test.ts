@@ -41,10 +41,10 @@ const vuePkg = JSON.parse(
 }
 
 describe('包形制断言（seam 1，黑盒）', () => {
-    it('包名与内核依赖：npm 名 @hankchen/canvas-editor-react，内核经 workspace 依赖接入', () => {
+    it('包名与内核依赖：npm 名 @hankchen/canvas-editor-react，内核经 workspace:^ 依赖接入（发布面 caret）', () => {
         expect(pkg.name).toBe('@hankchen/canvas-editor-react')
         expect((pkg as Record<string, unknown>).dependencies).toMatchObject({
-            '@hankchen/canvas-editor': 'workspace:*',
+            '@hankchen/canvas-editor': 'workspace:^',
         })
     })
 
