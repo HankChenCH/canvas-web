@@ -366,6 +366,21 @@ export function ContextMenu({ editor, ref }: ContextMenuProps): ReactNode {
         setConvertRowsPath('')
     }, [])
 
+    /**
+     * 菜单根拦截 pointerdown 冒泡（vue 版 @pointerdown.stop 同语义）：必须挂原生
+     * 监听，不能用 React 合成 onPointerDown——合成事件在根容器委托，回调执行时
+     * 宿主 .cn-surface 的原生 pointerdown 监听已先行跑完（收菜单 + 对菜单项下方
+     * 的画布点做点选/取消选中），菜单项 onClick 永远等不到（按钮已随收挂卸除）。
+     * 原生 stop 在菜单元素上截断冒泡，宿主监听不再收到菜单内点按。
+     */
+    useEffect(() => {
+        const el = rootRef.current
+        if (!open || el === null) return
+        const stopPointerDown = (event: PointerEvent): void => event.stopPropagation()
+        el.addEventListener('pointerdown', stopPointerDown)
+        return () => el.removeEventListener('pointerdown', stopPointerDown)
+    }, [open])
+
     function run(item: MenuItem): void {
         item.run()
         // 转为模板表不关菜单——切换到轻表单视图
@@ -408,7 +423,6 @@ export function ContextMenu({ editor, ref }: ContextMenuProps): ReactNode {
             role="menu"
             aria-label="图层操作菜单"
             style={{ left: `${position.x}px`, top: `${position.y}px` }}
-            onPointerDown={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.preventDefault()}
         >
             {/* 转为模板表的轻表单视图：说明行 + rowsPath mode 级联点选器 + 确认/取消 */}
