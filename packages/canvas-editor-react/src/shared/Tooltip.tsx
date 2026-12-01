@@ -46,10 +46,12 @@ export interface TooltipProps {
     label: string
     /** 悬停延迟毫秒（键盘聚焦即时显示不走本档）；缺省 300 */
     delay?: number
+    /** wrapper 布局类透传（面板宫格 flex-1/min-w-0 等消费） */
+    className?: string
     children: ReactNode
 }
 
-export function Tooltip({ label, delay = TOOLTIP_DEFAULT_DELAY_MS, children }: TooltipProps): ReactNode {
+export function Tooltip({ label, delay = TOOLTIP_DEFAULT_DELAY_MS, className, children }: TooltipProps): ReactNode {
     const wrapperRef = useRef<HTMLDivElement | null>(null)
     const bubbleRef = useRef<HTMLDivElement | null>(null)
     const [visible, setVisible] = useState(false)
@@ -147,7 +149,7 @@ export function Tooltip({ label, delay = TOOLTIP_DEFAULT_DELAY_MS, children }: T
     return (
         <div
             ref={wrapperRef}
-            className="cn-tooltip"
+            className={className !== undefined ? `cn-tooltip ${className}` : 'cn-tooltip'}
             onMouseEnter={onMouseEnter}
             onMouseLeave={hide}
             // React 的 onFocus/onBlur 委托在 focusin/focusout（可冒泡）上——原生

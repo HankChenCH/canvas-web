@@ -57,6 +57,9 @@ export interface ExpressionPathPickerProps {
     placeholder?: string
     /** 终点形态：'resource' = 叶子终点（缺省）；'rowsPath' = 数组终点 */
     mode?: PathPickerMode
+    /** 根盒布局/状态类透传（PropertyField 下发：col-span-2、cn-field--expression/invalid
+     *  落根盒——描边经 theme.css 后代选择器落到只读展示框） */
+    className?: string
     /** 点选提交（数组/叶子终点；壳层映射回 input+change 双事件） */
     onPick?: (path: string) => void
 }
@@ -81,6 +84,7 @@ export function ExpressionPathPicker({
     ariaLabel,
     placeholder,
     mode,
+    className,
     onPick,
 }: ExpressionPathPickerProps): ReactNode {
     /** 菜单入口在场面：未绑声明/禁用都不渲染（引用以声明为门，spec §4） */
@@ -291,7 +295,7 @@ export function ExpressionPathPicker({
     const menuAriaLabel = ariaLabel === undefined ? '字段路径菜单' : `${ariaLabel} 字段路径菜单`
 
     return (
-        <div ref={rootRef} className="cn-pathpicker flex w-full items-center gap-1.5">
+        <div ref={rootRef} className={`cn-pathpicker flex w-full items-center gap-1.5${className !== undefined ? ` ${className}` : ""}`}>
             {/* 只读展示框：modelValue 原文回显（存量违例原样透传展示），零手输缝 */}
             <div
                 className="cn-pathpicker__value min-w-0 flex-1 truncate rounded-md border border-cn-field-line bg-cn-field px-2 py-1.5 font-mono text-[11px] leading-none text-cn-fg"
