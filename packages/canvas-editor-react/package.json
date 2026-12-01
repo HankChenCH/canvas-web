@@ -1,6 +1,6 @@
 {
     "name": "@hankchen/canvas-editor-react",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "license": "MIT",
     "description": "React 19 薄绑定：headless 内核的 hooks 切片桥、画布表面组件、gizmo/画拉覆盖画笔、主题令牌",
     "type": "module",
