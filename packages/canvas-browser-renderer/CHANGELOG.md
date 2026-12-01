@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 3.0.0 - 2026-12-01
+
+- **Breaking**：`Canvas2DBackend.setImage(src, image)` 改名 `putImage`，签名不变、同参同行为——`setImage` 名归核心包 `@hankchen/canvas` 的字节登记缝（`setImage(key, data: Uint8Array)`），消解两包装配缝同名异义（registry 类型缝隙，need 20261201-0a77）：宿主照任一 README 最小用法装 latest 组合不再 TS2345
+- 改名录（存量宿主迁移 = 按映射机械替换方法名）：
+  - `backend.setImage(src, image)` → `backend.putImage(src, image)`（本包唯一改名的公开成员；五原语、字体注册 `setFontFamily`、导出契约不动）
+- 包内随名同步：Materializer 对后端的图像登记回写（QR 物化与远程图片物化两路）改调 `putImage`（包内调用链，宿主无感）
+
 ## 2.2.0 - 2026-10-27
 
 - 版本随 v2.2.0 lockstep（editor-theme-light-dark 特性仅在 `@hankchen/canvas-editor-vue`，本包零改动）
