@@ -1,8 +1,9 @@
 {
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
-        // 目验壳是浏览器应用：允许 DOM 类型
-        "lib": ["ES2022", "DOM", "DOM.Iterable"]
+        // 目验壳是浏览器应用：允许 DOM 类型；react 目验页 tsx 走 react-jsx 运行时
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "jsx": "react-jsx"
     },
-    "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
+    "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "vite.config.ts"]
 }
