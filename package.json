@@ -13,7 +13,9 @@
         "build": "pnpm -r build",
         "depcruise": "depcruise packages playground --config .dependency-cruiser.cjs",
         "check:guardrails": "bash scripts/check-guardrails.sh",
-        "check:browser-baseline": "node scripts/check-browser-baseline.mjs"
+        "check:browser-baseline": "node scripts/check-browser-baseline.mjs",
+        "check:theme-tokens": "node scripts/check-theme-tokens.mjs",
+        "check:export-parity": "node scripts/check-export-parity.mjs"
     },
     "devDependencies": {
         "dependency-cruiser": "^18.4.0",

@@ -11,7 +11,7 @@
  * （scripts/check-export-parity.mjs）。
  */
 export { isEditableEventTarget } from './editableTarget'
-export { ARM_LAYER_CREATE_HINT, detectShortcutPlatform, shortcutActionLabel, shortcutKeyLabel, type ShortcutPlatform } from './shortcutsHelp'
+export { ARM_LAYER_CREATE_HINT, detectShortcutPlatform, shortcutActionLabel } from './shortcutsHelp'
 export { useHistory, type HistoryAvailability } from './useHistory'
 export { useCnTheme, type CnTheme } from './useCnTheme'
 export { useSelection } from './useSelection'
