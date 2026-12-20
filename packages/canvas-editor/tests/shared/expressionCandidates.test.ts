@@ -21,6 +21,22 @@ import { enumerateExpressionCandidates } from '../../src/shared/expressionCandid
  *   仍在、行子树无候选（辅助声明不作权威）。
  */
 
+// 已知函数名候选全量（segment 形态）：顺序 = EXPRESSION_FUNCTIONS 文档序。
+// PHP 侧增函数、建议表 +N 行时此处同步扩容——三处断言共用一份期望，避免同事实一红两绿。
+const KNOWN_FUNCTION_SEGMENTS = [
+    'date()',
+    'number()',
+    'fixed()',
+    'percent()',
+    'join()',
+    'count()',
+    'upper()',
+    'lower()',
+    'trim()',
+    'substr()',
+    'replace()',
+] as const
+
 const payloadSchemaRaw = {
     type: 'object',
     properties: {
@@ -356,11 +372,11 @@ describe('宿主示例信封 schema 的载荷形态用例（评估文档 §1.1�
 })
 
 describe('enumerateExpressionCandidates（内建函数建议面，expression-type-methods 工单 12，spec §1.2 ⑨）', () => {
-    it('函数名候选只喂补全建议：片段以名字形态开头（非空裸名）时给四函数', () => {
+    it('函数名候选只喂补全建议：片段以名字形态开头（非空裸名）时给已知名单全量（随建议表机械生成）', () => {
         const result = enumerateExpressionCandidates(payloadSchema, { context: 'root', expr: 'tag' })
         if (!result.ok) throw new Error('应枚举成功')
         const fns = result.candidates.filter((candidate) => candidate.type === '函数')
-        expect(fns.map((fn) => fn.segment)).toEqual(['date()', 'number()', 'fixed()', 'percent()'])
+        expect(fns.map((fn) => fn.segment)).toEqual(KNOWN_FUNCTION_SEGMENTS)
         expect(fns[0]).toMatchObject({
             segment: 'date()',
             cursorBack: 1,
@@ -494,12 +510,7 @@ describe('候选 kind 判别（resource-expression-single-ref 工单 03）：显
 
         const fnNames = enumerateExpressionCandidates(payloadSchema, { context: 'root', expr: 'tag' })
         if (!fnNames.ok) throw new Error('应枚举成功')
-        expect(fnNames.candidates.filter((candidate) => candidate.kind === 'function').map((fn) => fn.segment)).toEqual([
-            'date()',
-            'number()',
-            'fixed()',
-            'percent()',
-        ])
+        expect(fnNames.candidates.filter((candidate) => candidate.kind === 'function').map((fn) => fn.segment)).toEqual(KNOWN_FUNCTION_SEGMENTS)
 
         const formatSlot = enumerateExpressionCandidates(bucketRow, { context: 'root', expr: "date(issueDate, 'Y" })
         if (!formatSlot.ok) throw new Error('应枚举成功')
@@ -512,5 +523,40 @@ describe('候选 kind 判别（resource-expression-single-ref 工单 03）：显
         const paths = narrowing.candidates.filter((candidate) => candidate.kind === 'path')
         expect(paths.map((candidate) => candidate.segment)).toEqual(['issueDate', 'amount', 'name', '$root'])
         expect(paths.some((candidate) => candidate.type === '函数')).toBe(false)
+    })
+})
+
+describe('enumerateExpressionCandidates（内建函数七函数跟随，spec 20261220-c9a6 FR-4）', () => {
+    it('join( 调用名前缀：候选含 join 及签名/说明（函数名候选随建议表机械生效，光标落括号内）', () => {
+        const result = enumerateExpressionCandidates(payloadSchema, { context: 'root', expr: 'join' })
+        if (!result.ok) throw new Error('应枚举成功')
+        const join = result.candidates.find((candidate) => candidate.segment === 'join()')
+        expect(join).toMatchObject({
+            segment: 'join()',
+            path: "join(数组路径, '属性名', '分隔符')",
+            description: '对象数组取某列拼接为带分隔符的单个字符串',
+            cursorBack: 1,
+            kind: 'function',
+            type: '函数',
+        })
+    })
+
+    it('七函数全部进入函数名候选（插入形态 `名字()`，随建议表机械生成）', () => {
+        const result = enumerateExpressionCandidates(payloadSchema, { context: 'root', expr: 'substr' })
+        if (!result.ok) throw new Error('应枚举成功')
+        const fns = result.candidates.filter((candidate) => candidate.kind === 'function')
+        expect(fns.map((fn) => fn.segment)).toEqual(KNOWN_FUNCTION_SEGMENTS)
+    })
+
+    it('join( 首参路径槽维持字段建议（调用参数位只写字段，函数候选不在参数位）', () => {
+        const result = enumerateExpressionCandidates(payloadSchema, { context: 'root', expr: 'join(' })
+        if (!result.ok) throw new Error('应枚举成功')
+        expect(result.candidates.map((candidate) => candidate.segment)).toEqual(['orderNo', 'customer', 'tags', 'remark', '$root'])
+        expect(result.candidates.some((candidate) => candidate.type === '函数')).toBe(false)
+    })
+
+    it('join 字符串槽不特供建议（分桶路由不特化新族：字符串槽建议面仅 date 具名预设）', () => {
+        const result = enumerateExpressionCandidates(payloadSchema, { context: 'root', expr: "join(orderNo, '" })
+        expect(result).toMatchObject({ ok: true, candidates: [] })
     })
 })
