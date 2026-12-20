@@ -10,7 +10,7 @@
 
 ### @hankchen/canvas-editor-vue
 
-- 内联 stale 候选副本修复（验收报告 20261220-7bf6 首轮 rejected 硬伤）：2.2.0 dist 构建将当时旧版 canvas-editor 的候选枚举模块整包内联进自身 chunk（非 external 引用），升级 canvas-editor 2.2.3 后补全浮层仍消费包内 stale 内联副本，编辑器补全候选仅四旧函数、七函数全部缺席——本版 workspace 内重建使内联副本吃到 canvas-editor 2.2.3 源，补全候选恢复 11 函数（七新函数 + 四旧函数）。内容零逻辑变更，源码零改动。
+- 内联 stale 候选副本修复（验收报告 20261220-7bf6 首轮 rejected 硬伤）：2.2.0 dist 构建将当时旧版 canvas-editor 的候选枚举模块整包内联进自身 chunk（非 external 引用），升级 canvas-editor 2.2.3 后补全浮层仍消费包内 stale 内联副本，编辑器补全候选仅四旧函数、七函数全部缺席——本版 workspace 内重建使内联副本吃到 canvas-editor 2.2.3 源，补全候选恢复 11 函数（七新函数 + 四旧函数）。已发布 2.2.1/2.2.2 dist 未重建，同一 stale chunk 原样延续（发布时随存量版本一并 deprecate 指路本版）。内容零逻辑变更，源码零改动。
 
 ## [v2.2.2] - 2026-12-20
 
