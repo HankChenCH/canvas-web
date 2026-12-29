@@ -1,7 +1,7 @@
 {
     "name": "@hankchen/canvas-editor-vue",
     "version": "2.2.3",
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "description": "Vue 3 薄绑定：响应式桥、composables、画布表面组件、textarea 文本编辑 overlay、schema 驱动属性面板注册表",
     "type": "module",
     "exports": {
