@@ -35,6 +35,17 @@ function containsExpanded(box: LayerBox, x: number, y: number, expand: number): 
         && y <= box.y + box.height + expand
 }
 
+/**
+ * 屏幕域命中面参与门：短边 × 缩放低于最小命中屏幕像素（任一维低于命中面）才
+ * 参与扩张——「看得见框、点不到层」发生在任一维低于命中面（细长条 1px 装饰线
+ * 同救）。两端任一维已达命中面的大层不参与：近缘空点保持取消选中既有行为，
+ * 命中面不外溢成「大层近缘必选中」。短边口径与柄聚合的长边口径相反——聚合
+ * 问「整盒是否小到柄互相叠盖」，命中面问「是否存在低于命中面的一维」。
+ */
+function belowHitFaceOnScreen(box: LayerBox, zoom: number, thresholdScreenPx: number): boolean {
+    return Math.min(box.width, box.height) * zoom < thresholdScreenPx
+}
+
 /** 最小命中屏幕像素（css px，缺省收口）：命中入口按视口缩放折算成场景扩张量 */
 export const MIN_HIT_SCREEN_PX = 6
 
@@ -47,9 +58,10 @@ export interface HitTestOptions {
      */
     readonly lockedPaths?: readonly LayerPath[]
     /**
-     * 视口缩放（css px / 场景 px）：提供时启用最小命中面——屏幕上小于命中面的
-     * 图层按扩张矩形命中（「看得见框、点不到层」的极小盒可直点）。缺省不扩张，
-     * 既有调用缺省行为不变。
+     * 视口缩放（css px / 场景 px）：提供时启用最小命中面——任一维屏幕尺寸低于
+     * 命中面的图层按扩张矩形命中（「看得见框、点不到层」的极小盒与细长条可
+     * 直点）；两端任一维已达命中面的大层不参与扩张，近缘空点保持取消选中。
+     * 缺省不扩张，既有调用缺省行为不变。
      */
     readonly zoom?: number
     /** 最小命中屏幕像素（缺省 MIN_HIT_SCREEN_PX）：注入面供调用方收紧/放宽 */
@@ -133,10 +145,11 @@ function hitWalk(
  * 被锁定即不可点选，命中穿透其下方的层。
  *
  * 两遍判定：第一遍精确矩形包含（既有首中即返回的视觉序语义原样）；全空才进
- * 第二遍屏幕域扩张（提供视口缩放才启用）——最小命中面救「看得见框、点不到层」
- * 的极小盒，扩张面重叠时取盒中心距命中点最近者、同距先遍历者胜（视觉序）。
- * 精确包含严格优先：原盒被点中的层不被近心扩张面夺走，普通层的叠放次序
- * 语义零变化；底图豁免（只跳自身盒）与零尺寸不可命中在两遍同门。
+ * 第二遍屏幕域扩张（提供视口缩放才启用，且任一维屏幕尺寸低于命中面的层才
+ * 参与——两端都达命中面的大层近缘空点保持取消选中）——最小命中面救「看得见
+ * 框、点不到层」的极小盒与细长条，扩张面重叠时取盒中心距命中点最近者、同距
+ * 先遍历者胜（视觉序）。精确包含严格优先：原盒被点中的层不被近心扩张面夺走，
+ * 普通层的叠放次序语义零变化；底图豁免（只跳自身盒）与零尺寸不可命中在两遍同门。
  */
 export function hitTest(
     canvas: Canvas,
@@ -164,11 +177,15 @@ export function hitTest(
 
     const zoom = options?.zoom
     if (zoom === undefined || !(zoom > 0)) return null
-    const expand = (options?.minHitScreenPx ?? MIN_HIT_SCREEN_PX) / zoom
+    const minHitScreenPx = options?.minHitScreenPx ?? MIN_HIT_SCREEN_PX
+    const expand = minHitScreenPx / zoom
     let best: HitCandidate | null = null
     let bestDistance = Infinity
     for (let i = canvas.layers.length - 1; i >= 0; i -= 1) {
-        const candidate = rootHit(i, (box) => containsExpanded(box, sceneX, sceneY, expand))
+        const candidate = rootHit(i, (box) => {
+            // 参与门先行：两端任一维已达命中面的大层不做包含测试，直接退出扩张遍历
+            return belowHitFaceOnScreen(box, zoom, minHitScreenPx) && containsExpanded(box, sceneX, sceneY, expand)
+        })
         if (!candidate) continue
         // 盒中心（扩张不移动中心）距命中点最近者胜；严格更小才替换 → 同距先遍历者（视觉序）
         const distance = Math.hypot(sceneX - (candidate.box.x + candidate.box.width / 2), sceneY - (candidate.box.y + candidate.box.height / 2))

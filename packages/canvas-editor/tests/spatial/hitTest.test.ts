@@ -363,3 +363,21 @@ describe('最小命中面（极小图层选中工单 20261231-b162）：屏幕�
         expect(hitTest(canvas, 3, 50, undefined, { zoom: 1 })).toBeNull()
     })
 })
+
+describe('命中面参与门（评审修复）：任一维屏幕尺寸低于命中面才参与扩张', () => {
+    it('任一维已达命中面的大层不参与扩张：近缘 5px 空点不命中（取消选中既有面回归）', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 100, height: 80 } }),
+        ])
+        expect(hitTest(canvas, 150, 140, undefined, { zoom: 1 })).toEqual(['layers', 0]) // 原盒内照常命中
+        expect(hitTest(canvas, 205, 140, undefined, { zoom: 1 })).toBeNull() // 右缘外 5px 空点：不因扩张被选中
+    })
+
+    it('细长条（300×1）短边侧外 3px 可命中：任一维低于命中面即获扩张（FR-2 主诉场景）', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 300, height: 1 } }),
+        ])
+        expect(hitTest(canvas, 250, 104, undefined, { zoom: 1 })).toEqual(['layers', 0]) // 底缘（短边侧）外 3px
+        expect(hitTest(canvas, 250, 120, undefined, { zoom: 1 })).toBeNull() // 命中带外（短边扩张界 107）
+    })
+})

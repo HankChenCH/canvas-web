@@ -271,8 +271,8 @@ export const HANDLE_COLLAPSE_SCREEN_PX = 16
 
 /**
  * 选中盒屏幕尺寸是否低于柄聚合阈值：屏幕尺寸 = 文档尺寸 × 当前缩放，取**长边**
- * 口径——短边口径会把细长条（如 1px 装饰线）的长轴柄也聚合掉。缩放为 0/负时视
- * 为未折算，不聚合（无效视口下退回文档域判定，零尺寸盒除外）。
+ * 口径——短边口径会把细长条（如 1px 装饰线）的长轴柄也聚合掉。缩放非正一律
+ * 不折叠（无法折算屏幕尺寸）。
  */
 export function isBoxScreenTiny(
     box: ResizeBoxGeometry,
