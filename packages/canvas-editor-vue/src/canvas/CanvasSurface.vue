@@ -191,6 +191,9 @@ onMounted(() => {
     }
 
     const onWheel = (e: WheelEvent) => {
+        // 编辑滚动通道（文本录入元素 = 编辑浮层文本域等）：滚轮让路原生滚动——
+        // 不拦默认行为、不平移不缩放；录入目标判定复用绑定层既有同口径函数
+        if (isTextEntryTarget(e.target)) return
         // 画布导航独占滚轮：拦下 ctrl+wheel 的浏览器页面缩放与 plain wheel 的页面滚动
         e.preventDefault()
         const scale = deltaModeScale(e)
