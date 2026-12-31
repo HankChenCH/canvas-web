@@ -16,6 +16,7 @@
  * - attrs 透传：class / data-* 落 wrapper（消费方布局适配，如面板宫格 flex-1）。
  * 气泡 Teleport 到 body——断言绕过 wrapper 直查 document（HelpDialog 先例）。
  */
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
@@ -237,6 +238,40 @@ describe('Tooltip：定位消费接线（popupPosition 纯函数已有单测，�
         expect(bubbleEl()?.style.top).toBe('64px')
         expect(bubbleEl()?.style.left).toBe('870px')
         restore()
+        wrapper.unmount()
+    })
+})
+
+describe('Tooltip：长文案宽度约束与折行（overlay-viewport-fit FR-7，场景 S7）', () => {
+    /** jsdom 不算 SFC scoped 样式表（theme.test.ts 读样式文本结构断言先例）：
+     *  气泡宽度约束与折行是样式契约，期望值独立留痕——max-width = 视口宽减两侧
+     *  留白（popupPosition POPUP_MARGIN 4px × 2 = 8px），nowrap 放开为折行且
+     *  长英文串任意点折行防无断点撑破 */
+    const tooltipStyle = readFileSync('src/shared/Tooltip.vue', 'utf8')
+    const styleBlock = tooltipStyle.slice(
+        tooltipStyle.indexOf('<style scoped>') + '<style scoped>'.length,
+        tooltipStyle.indexOf('</style>'),
+    )
+    /** 朴素分块（块前注释先剥掉）：按 `}` 切，`{` 前是选择器、后是块体 */
+    const bubbleRule = styleBlock
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split('}')
+        .find((chunk) => chunk.includes('.cn-tooltip__bubble {'))
+    const bubbleBody = bubbleRule === undefined ? undefined : bubbleRule.slice(bubbleRule.indexOf('{') + 1)
+
+    it('气泡样式契约：max-width 受视口约束、nowrap 放开为折行、长英文串任意点折行', () => {
+        expect(bubbleBody, '缺 .cn-tooltip__bubble 规则').toBeDefined()
+        expect(bubbleBody).toContain('max-width: calc(100vw - 8px)')
+        expect(bubbleBody).not.toContain('white-space: nowrap')
+        expect(bubbleBody).toContain('overflow-wrap: anywhere')
+    })
+
+    it('长文案气泡 DOM 全文呈现不截尾（折行归呈现层）；短文案既有出泡路径不动', async () => {
+        const LONG_LABEL = `${'气泡'.repeat(120)}End`
+        const wrapper = mountTooltip({ label: LONG_LABEL })
+        await hoverAndAwait(wrapper)
+        expect(bubbleEl()).not.toBeNull()
+        expect(bubbleEl()?.textContent).toBe(LONG_LABEL)
         wrapper.unmount()
     })
 })
