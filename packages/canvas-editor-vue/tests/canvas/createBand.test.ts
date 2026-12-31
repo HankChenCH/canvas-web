@@ -198,7 +198,7 @@ describe('气泡贴缘翻转：矩形右/下缘越出画布视口时翻到矩形
         return session
     }
 
-    it('矩形右缘越出视口右缘：气泡翻到矩形内侧（右缘贴矩形右缘内侧），纵向照常挂外侧', () => {
+    it('气泡盒越出视口右缘（矩形右缘 580 尚在界内、外侧挂不下）：翻到矩形内侧，纵向照常挂外侧', () => {
         const session = newSessionWithSurface()
         bandTo(session, 'TextLayer', 580, 140) // rect (100,100) 480×40；视口右缘 600
         const ctx = mockCtx()
@@ -234,7 +234,7 @@ describe('气泡贴缘翻转：矩形右/下缘越出画布视口时翻到矩形
         ])
     })
 
-    it('矩形右/下缘同越出（画到角落）：双轴各翻内侧', () => {
+    it('气泡盒右/下双越出（画到角落）：双轴各翻内侧', () => {
         const session = newSessionWithSurface()
         bandTo(session, 'TextLayer', 580, 380) // rect (100,100) 480×280
         const ctx = mockCtx()

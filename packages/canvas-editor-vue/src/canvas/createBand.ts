@@ -28,8 +28,7 @@ const BUBBLE_PAD_X_PX = 6
 const BUBBLE_PAD_Y_PX = 3
 const BUBBLE_RADIUS_PX = 3
 const BUBBLE_GAP_PX = 6
-// 气泡贴缘翻转与钳制见 placeBubbleAxis（矩形右/下缘越出画布视口翻矩形内侧，
-// 翻转仍放不下钳入视口；视口未量到不误翻）
+// 气泡贴缘翻转与钳制见 placeBubbleAxis
 
 /** 已发过 roundRect 降级留痕的 ctx 实例（WeakSet 按实例记，非模块级布尔） */
 const roundRectWarnedCtxs = new WeakSet<object>()
@@ -114,7 +113,7 @@ export function drawCreateRubberBand(
     ctx.setLineDash([])
 
     // W×H 尺寸气泡：暗底胶囊挂矩形右下角外侧，屏幕观感恒定（字号/留白 / zoom）；
-    // 矩形右/下缘越出画布视口时翻到矩形内侧显示（画拉到画布角落读数可见）
+    // 气泡盒越出画布视口时翻到矩形内侧显示（画拉到画布角落读数可见）
     const fontPx = BUBBLE_FONT_PX / zoom
     const padX = BUBBLE_PAD_X_PX / zoom
     const padY = BUBBLE_PAD_Y_PX / zoom
