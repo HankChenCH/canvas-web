@@ -264,6 +264,43 @@ export function resizeHandlePoint(
 }
 
 /**
+ * 柄聚合屏幕阈值（css 像素）：选中盒屏幕尺寸低于此值时八柄互相叠盖并盖住选中框
+ * 与图层本身，可用柄集折叠为右下单柄——角柄双轴皆动，聚合态单柄拖拽即等比缩放。
+ */
+export const HANDLE_COLLAPSE_SCREEN_PX = 16
+
+/**
+ * 选中盒屏幕尺寸是否低于柄聚合阈值：屏幕尺寸 = 文档尺寸 × 当前缩放，取**长边**
+ * 口径——短边口径会把细长条（如 1px 装饰线）的长轴柄也聚合掉。缩放非正一律
+ * 不折叠（无法折算屏幕尺寸）。
+ */
+export function isBoxScreenTiny(
+    box: ResizeBoxGeometry,
+    zoom: number,
+    thresholdScreenPx: number = HANDLE_COLLAPSE_SCREEN_PX,
+): boolean {
+    if (!(zoom > 0)) return false
+    return Math.max(box.width, box.height) * zoom < thresholdScreenPx
+}
+
+/**
+ * 柄集聚合判定：盒屏幕尺寸低于阈值时把可用柄集折叠为右下单柄——右下柄不在
+ * 可用集（行只可纵向、锁定空集等角色过滤产物）时折叠为空集，聚合不放大既有
+ * 可缩放面。跨阈值双向（放大恢复八柄/缩小聚合）由同一判定驱动：同一柄集与
+ * 盒随缩放值起落，无第二次实现。阈值缺省收口于 HANDLE_COLLAPSE_SCREEN_PX，
+ * 注入面 = thresholdScreenPx 参数。
+ */
+export function collapseTinyBoxHandles(
+    handles: readonly ResizeHandle[],
+    box: ResizeBoxGeometry,
+    zoom: number,
+    thresholdScreenPx: number = HANDLE_COLLAPSE_SCREEN_PX,
+): readonly ResizeHandle[] {
+    if (!isBoxScreenTiny(box, zoom, thresholdScreenPx)) return handles
+    return handles.includes('se') ? ['se'] : []
+}
+
+/**
  * 场景点命中可用柄：距柄中心 ≤ 屏幕半径折算的场景半径即命中；多柄同时命中
  * （极小盒边中点与角点重合）取 RESIZE_HANDLES 次序的先者。只测传入的可用柄
  * 集合（内核 resizeHandlesAt 的投影），不在集合内的柄不命中。

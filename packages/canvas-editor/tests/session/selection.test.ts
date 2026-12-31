@@ -363,3 +363,28 @@ describe('store 变更 → 分层脏标：选择/悬停/拖动只脏覆盖层', 
         expect(begins).toBe(1)
     })
 })
+
+describe('极小图层命中面（会话缝：视口缩放透传内核命中入口）', () => {
+    /** 1×1 极小层 @ (100,100)：zoom 1 时屏幕命中带 ±6 场景 px */
+    const tinyDoc = () => [
+        textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 1, height: 1 } }),
+    ]
+
+    it('点击极小层屏幕位置附近可选中；命中带外不选中', () => {
+        const session = makeSession(tinyDoc())
+        expect(session.selectAt(103, 100)).toEqual(['layers', 0])
+        expect(session.selectAt(110, 100)).toBeNull()
+        expect(session.store.ui.selection).toBeNull()
+    })
+
+    it('hitTest/hoverAt 同源命中扩张面；缩放起落跟随（zoom 2 命中带 ±3）', () => {
+        const session = makeSession(tinyDoc())
+        expect(session.hitTest(103, 100)).toEqual(['layers', 0])
+        session.hoverAt(103, 100)
+        expect(session.store.ui.hovered).toEqual(['layers', 0])
+        session.setHovered(null)
+        session.store.setViewport({ x: 0, y: 0, zoom: 2 })
+        expect(session.hitTest(106, 100)).toBeNull() // zoom 2 右界 104
+        expect(session.hitTest(103, 100)).toEqual(['layers', 0])
+    })
+})
