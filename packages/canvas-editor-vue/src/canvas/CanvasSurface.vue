@@ -43,6 +43,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { classifyWheel, type EditorSession, type LayerType, type ResizeHandle } from '@hankchen/canvas-editor'
 
 import ContextMenu from './ContextMenu.vue'
+import ExpressionMagnifier from './ExpressionMagnifier.vue'
 import FindBar from './FindBar.vue'
 import { RESIZE_HANDLE_CURSORS } from './resizeHandles'
 import { isEditableEventTarget, isTextEntryTarget } from '../shared/editableTarget'
@@ -555,6 +556,9 @@ onBeforeUnmount(() => {
         <canvas ref="contentRef" class="cn-surface__canvas"></canvas>
         <canvas ref="overlayRef" class="cn-surface__canvas cn-surface__canvas--overlay"></canvas>
         <TextEditingOverlay ref="textEditRef" :editor="editor" />
+        <!-- 表达式放大浮层：悬停/选中表达式标记文本层时只读呈现完整源文（编辑互斥
+             由组件自管），画布表面内自钳位 -->
+        <ExpressionMagnifier :editor="editor" />
         <ContextMenu ref="contextMenuRef" :editor="editor" />
         <!-- 查找条（find-replace 工单 03）：会话开合归内核 ui.find，⌘F 经 useShortcuts
              桥分派 beginFind 后在此呈现；Esc（含焦点漂出输入框的窗口转发）/聚焦归面板 -->
