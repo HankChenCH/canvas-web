@@ -59,8 +59,10 @@ import {
 } from '../spatial/snap'
 import { CREATE_DEAD_ZONE_SCREEN_PX, createRubberBandRect } from '../spatial/create'
 import {
+    collapseTinyBoxHandles,
     handleResizesHeight,
     handleResizesWidth,
+    isBoxScreenTiny,
     proportionalDrivingAxis,
     resizeBox,
     resizeBoxProportional,
@@ -840,12 +842,17 @@ export class EditorSession {
      * 路径处图层当前可用的八柄集合（gizmo 柄渲染与手势起点同缝）：角色权威
      * 过滤（行宽=表宽、格内容尺寸强同步面不可经柄改，语义见
      * spatial/resize.resizableAxesAt）+ 锁定子树不出柄（锁定层只画选中框，
-     * gizmo 同门——柄是变换入口，锁定=可定位不可变换）。
+     * gizmo 同门——柄是变换入口，锁定=可定位不可变换）+ 极小盒聚合折叠
+     * （屏幕尺寸低于阈值时仅右下单柄，判定与折叠在 spatial/resize 一处收口；
+     * 屏幕尺寸 = 盒 × 当前视口缩放，缩放起落即聚合/恢复双向）。
      */
     resizeHandlesAt(path: LayerPath | null): readonly ResizeHandle[] {
         const doc = this.store.doc
         if (!doc || path === null || this.isLocked(path)) return []
-        return resizeHandlesForPath(doc, path)
+        const handles = resizeHandlesForPath(doc, path)
+        const box = this.boxByPath(path)
+        if (!box) return handles
+        return collapseTinyBoxHandles(handles, box, this.store.ui.viewport.zoom)
     }
 
     /**

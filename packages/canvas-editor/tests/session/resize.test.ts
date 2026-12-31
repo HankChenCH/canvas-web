@@ -82,6 +82,33 @@ describe('resizeHandleAt：会话级柄命中查询', () => {
     })
 })
 
+describe('极小图层柄聚合（gizmo 与柄命中共用一条柄集缝）', () => {
+    it('选中盒屏幕尺寸低于阈值 16px：柄集解析返回仅右下单柄', () => {
+        const session = makeSession([textLayer({ shape: { width: 127, height: 50 } })])
+        session.store.setViewport({ x: 0, y: 0, zoom: 0.125 }) // 屏幕长边 127×0.125 = 15.875 < 16
+        expect(session.resizeHandlesAt(['layers', 0])).toEqual(['se'])
+    })
+
+    it('跨阈值双向由同一判定驱动：放大恢复八柄、缩小再聚合', () => {
+        const session = makeSession([textLayer({ shape: { width: 127, height: 50 } })])
+        session.store.setViewport({ x: 0, y: 0, zoom: 1 })
+        expect(session.resizeHandlesAt(['layers', 0])).toHaveLength(8)
+        session.store.setViewport({ x: 0, y: 0, zoom: 0.125 })
+        expect(session.resizeHandlesAt(['layers', 0])).toEqual(['se'])
+        session.store.setViewport({ x: 0, y: 0, zoom: 1 })
+        expect(session.resizeHandlesAt(['layers', 0])).toHaveLength(8)
+    })
+
+    it('聚合态柄命中面随柄集折叠：右下柄可命中、被折叠的柄不再命中', () => {
+        const session = makeSession([textLayer({ shape: { width: 127, height: 50 } })])
+        session.setSelection(['layers', 0])
+        session.store.setViewport({ x: 0, y: 0, zoom: 0.125 }) // 命中半径 6/0.125 = 48 场景
+        expect(session.resizeHandleAt(127, 50)).toBe('se')
+        // n 柄中心 (63.5, 0) 精确命中距离为零，只因柄集折叠而不命中
+        expect(session.resizeHandleAt(63.5, 0)).toBeNull()
+    })
+})
+
 describe('resizeTo：根层写回（position 反解 + 尺寸落地）', () => {
     it('e 柄：宽随位移，左缘不动（top-left 锚 position.x 不变）', () => {
         const session = makeSession([textLayer()])

@@ -8,8 +8,11 @@ import { describe, expect, it } from 'vitest'
 import type { Canvas } from '@hankchen/canvas'
 
 import {
+    HANDLE_COLLAPSE_SCREEN_PX,
     RESIZE_HANDLES,
     RESIZE_MIN_SIZE_PX,
+    collapseTinyBoxHandles,
+    isBoxScreenTiny,
     proportionalDrivingAxis,
     resizeBox,
     resizeBoxProportional,
@@ -350,5 +353,54 @@ describe('resizeHandlePoint / resizeHandleAt：柄点位与命中（工单 07）
     it('极小盒柄重合：取 RESIZE_HANDLES 次序先者（角先于边中点）', () => {
         const tiny = { x: 100, y: 80, width: 2, height: 2 }
         expect(resizeHandleAt(ALL, tiny, 101, 81, 1)).toBe('nw')
+    })
+})
+
+describe('柄聚合（极小图层选中工单 20261231-b162）：屏幕尺寸低于阈值折叠为右下单柄', () => {
+    const SMALL = { x: 100, y: 80, width: 127, height: 50 }
+    const ALL = [...RESIZE_HANDLES]
+
+    it('阈值常量 = 16 屏幕像素（spec 数字收口）', () => {
+        expect(HANDLE_COLLAPSE_SCREEN_PX).toBe(16)
+    })
+
+    it('屏幕尺寸判定 = 长边 × 缩放低于阈值：127×0.125=15.875 真、128×0.125=16 假', () => {
+        expect(isBoxScreenTiny(SMALL, 0.125)).toBe(true)
+        expect(isBoxScreenTiny({ x: 0, y: 0, width: 128, height: 50 }, 0.125)).toBe(false)
+        // 细长条不聚合（长边口径）：1×200 @ zoom 0.1 屏幕长边 20 ≥ 16
+        expect(isBoxScreenTiny({ x: 0, y: 0, width: 1, height: 200 }, 0.1)).toBe(false)
+    })
+
+    it('低于阈值：八柄折叠为仅右下单柄；达到阈值：原集原样', () => {
+        expect(collapseTinyBoxHandles(ALL, SMALL, 0.125)).toEqual(['se'])
+        expect(collapseTinyBoxHandles(ALL, { x: 0, y: 0, width: 128, height: 50 }, 0.125)).toEqual(ALL)
+    })
+
+    it('跨阈值双向由同一判定驱动：缩放降→聚合、升→恢复、再降→再聚合', () => {
+        expect(collapseTinyBoxHandles(ALL, SMALL, 0.2)).toEqual(ALL)
+        expect(collapseTinyBoxHandles(ALL, SMALL, 0.1)).toEqual(['se'])
+        expect(collapseTinyBoxHandles(ALL, SMALL, 0.2)).toEqual(ALL)
+    })
+
+    it('阈值可注入：128 盒 @ zoom 0.125（=16 缺省不聚合）注入 17 即聚合、注入 15 仍不聚合', () => {
+        const boundary = { x: 0, y: 0, width: 128, height: 50 }
+        expect(collapseTinyBoxHandles(ALL, boundary, 0.125, 17)).toEqual(['se'])
+        expect(collapseTinyBoxHandles(ALL, boundary, 0.125, 15)).toEqual(ALL)
+        expect(isBoxScreenTiny(boundary, 0.125, 17)).toBe(true)
+    })
+
+    it('右下柄不在可用集（行只可纵向）时折叠为空集：聚合不放大可缩放面', () => {
+        expect(collapseTinyBoxHandles(['n', 's'], SMALL, 0.125)).toEqual([])
+    })
+
+    it('角色过滤与聚合复合：极小根层柄集 = 右下单柄、极小行 = 无柄', () => {
+        const doc: Canvas = {
+            width: 800,
+            height: 600,
+            background: null,
+            layers: [imageLayer({ shape: { width: 127, height: 50 } }), tableLayer([rowLayer([])])],
+        }
+        expect(collapseTinyBoxHandles(resizeHandlesAt(doc, ['layers', 0]), { x: 0, y: 0, width: 127, height: 50 }, 0.125)).toEqual(['se'])
+        expect(collapseTinyBoxHandles(resizeHandlesAt(doc, ['layers', 0, 'rows', 0]), { x: 0, y: 0, width: 100, height: 50 }, 0.125)).toEqual([])
     })
 })

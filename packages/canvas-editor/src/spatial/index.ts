@@ -50,11 +50,14 @@ export {
     type SnapResolution,
 } from './snap'
 export {
+    HANDLE_COLLAPSE_SCREEN_PX,
     RESIZE_HANDLES,
     RESIZE_HANDLE_HIT_PX,
     RESIZE_MIN_SIZE_PX,
+    collapseTinyBoxHandles,
     handleResizesHeight,
     handleResizesWidth,
+    isBoxScreenTiny,
     proportionalDrivingAxis,
     resizeBox,
     resizeBoxProportional,
