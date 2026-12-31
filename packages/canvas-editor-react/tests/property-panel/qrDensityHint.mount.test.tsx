@@ -59,4 +59,11 @@ describe('QR 密度提示呈现（面板镜像，判定数据来自共享评估�
         mountPanel([textLayer()], 0.5)
         expect(densityHint()).toBeNull()
     })
+
+    it('超容量长文本 QR（出不了码）：面板不抛、无密度提示行（评估降级）', () => {
+        // 2000 字节 @ ECC H 超 version 40 容量上限（1273 字节）：评估底层生成抛错，
+        // 呈现面须降级无提示（与物化端同场景按 failed 处理同语义），异常不进渲染路径
+        mountPanel([qrLayer({ value: 'A'.repeat(2000), shape: { width: 300, height: 300 } })], 1)
+        expect(densityHint()).toBeNull()
+    })
 })

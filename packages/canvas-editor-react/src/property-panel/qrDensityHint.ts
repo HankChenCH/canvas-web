@@ -14,12 +14,19 @@ import {
     type LayerBox,
 } from '@hankchen/canvas-editor'
 
-/** QR 层密度不足时的面板提示文案；未选中/可扫/非 QR/表达式态/空值/盒未解析返回 null */
+/** QR 层密度不足时的面板提示文案；未选中/可扫/非 QR/表达式态/空值/盒未解析/出不了码返回 null */
 export function qrDensityHint(layer: Layer | null, box: LayerBox | null, zoom: number): string | null {
     if (layer === null) return null
     if (layer.type !== 'QrCodeLayer') return null
     if (layer.expression !== null || layer.value === '' || box === null) return null
-    const density = assessQrScanDensity(layer.value, box.width, zoom)
+    let density: ReturnType<typeof assessQrScanDensity>
+    try {
+        density = assessQrScanDensity(layer.value, box.width, zoom)
+    } catch {
+        // 超容量等内容出不了码，评估底层生成同抛（物化端同场景按 failed 态处理）：
+        // 呈现面降级无提示，异常不得进面板渲染路径
+        return null
+    }
     if (!density.belowScanThreshold) return null
     return (
         `模块密度不足：每模块约 ${density.perModulePx.toFixed(2)}px，低于 ` +
