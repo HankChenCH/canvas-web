@@ -578,14 +578,17 @@ export class EditorSession {
     /**
      * 场景点命中查询（不产生副作用）：在预览视图上执行——模板态表格的预览行
      * 可命中，命中路径经视图→文档映射落回模板子树身份（选中/属性编辑写文档）。
-     * 锁定集合（canvas-web-layer-lock 工单 01）随 ui 分支传入纯函数：锁定的根层
-     * 整子树退出命中面，selectAt/hoverAt/右键/双击全经此一条缝自动生效。
+     * 锁定集合（canvas-web-layer-lock 工单 01）与当前视口缩放随 ui 分支传入纯
+     * 函数：锁定的根层整子树退出命中面，selectAt/hoverAt/右键/双击全经此一条
+     * 缝自动生效；缩放启用屏幕域最小命中面（极小盒可直点，阈值缺省收口内核
+     * MIN_HIT_SCREEN_PX，判定细节见 spatial/hitTest）。
      */
     hitTest(sceneX: number, sceneY: number): LayerPath | null {
         const view = this.previewCanvas
         if (!view) return null
         const hit = hitTestAt(view, sceneX, sceneY, this.textPolicies, {
             lockedPaths: this.store.ui.lockedPaths,
+            zoom: this.store.ui.viewport.zoom,
         })
         if (hit === null) return null
         const docPath = viewPathToDocPath(view, hit)
