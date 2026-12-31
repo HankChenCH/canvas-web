@@ -66,7 +66,10 @@ watch(
                     :title="item.path ?? item.segment"
                     @click="emit('select', index)"
                 >
-                    <span class="cn-completion__segment font-mono text-cn-fg">{{ item.segment }}</span>
+                    <!-- 段名单行省略（overlay-viewport-fit FR-6）：truncate 同款于
+                         说明截断——overflow hidden 使 flex 自动最小宽归零，长键名
+                         不再把行撑破成横向滚动丢尾；全文由按钮 title 全路径承载 -->
+                    <span class="cn-completion__segment truncate font-mono text-cn-fg">{{ item.segment }}</span>
                     <span
                         v-if="item.type"
                         class="shrink-0 rounded-sm bg-cn-field px-1 py-0.5 text-[9px] leading-none text-cn-muted"

@@ -134,6 +134,9 @@ import type { OverlayPainter } from '@hankchen/canvas-editor'
 import { createMeasureTextMeasurerFactory, decodeGraph, encodeGraph, forEachLayerBox } from '@hankchen/canvas'
 
 import { DEMO_GRAPH_JSON } from './demoGraph'
+// 查找期对齐浮条让位：宿主壳按内核查找会话态位移（与查找条同位叠放会让两端
+// 钮不可点），装配与 react 目验页共用
+import { bindAlignFloatFindYield } from './alignFloatFindYield'
 // 桌面网格底纹（原型）：内容层 begin 后垫网格线（只画纸面外桌面），区分纸面与
 // 背景；导出不经此路
 import { GridBackdropBackend } from './gridBackdrop'
@@ -455,6 +458,16 @@ const viewItems = computed<DropdownMenuEntry[]>(() => [
 // 参考线层实例（ruler-guides-snap 工单 04）：承接 Ruler 拖出参考线四事件的转发
 // 目标（begin/move/end/cancel defineExpose 对接面见 GuidesOverlay.vue 头注）
 const guidesOverlayRef = ref<InstanceType<typeof GuidesOverlay> | null>(null)
+
+// 查找期对齐浮条让位：.canvas-area 是对齐浮条壳与查找条（CanvasSurface 内挂）
+// 的共同定位上下文，装配按内核会话态在壳上写/清内联 top（关闭回落壳样式
+// top 14 原位）；装配即订阅，rAF 回调晚于挂载，容器取值口是惰性的
+const canvasAreaEl = ref<HTMLElement | null>(null)
+const unbindAlignFloatYield = bindAlignFloatFindYield({
+    editor,
+    container: () => canvasAreaEl.value,
+    shell: () => canvasAreaEl.value?.querySelector<HTMLElement>('.align-float') ?? null,
+})
 
 const assetsNote = ref('资源物化中…')
 /** 文档操作读数（保存/打开/导出/上传的状态与预览语义标注；状态栏反馈段显示） */
@@ -872,6 +885,7 @@ onBeforeUnmount(() => {
     unsubscribeCanvasBadge()
     unsubscribeToolbarReads()
     unsubscribeCatalog()
+    unbindAlignFloatYield()
     editor.dispose()
 })
 </script>
@@ -1019,7 +1033,7 @@ onBeforeUnmount(() => {
                  覆盖物是 CanvasSurface 的兄弟而非子元素——画布事件桥全部挂在
                  .cn-surface 上，覆盖物点击不会透进画布（不触发点选/平移）。
                  缩放浮条 kbd-nav 工单 06 起退役，缩放入口唯一归状态栏缩放控件。 -->
-            <div class="canvas-area">
+            <div class="canvas-area" ref="canvasAreaEl">
                 <CanvasSurface class="surface" :editor="editor" @ready="onReady" />
                 <!-- 参考线/吸附线层（ruler-guides-snap 工单 04，spec 决策 4/5）：root
                      自带 absolute inset:0 + pointer-events:none（只有参考线命中条收
@@ -1500,7 +1514,8 @@ html[data-cn-theme='light'] {
 
 /* 对齐浮条（layer-align-snap 工单 03）：宿主只出定位——画布容器顶部居中
    （原型 FIG.2 .float.align 同款 top 14 + translateX 居中）；浮于画布之上
-   z-index 10。暗色观感是组件自带令牌，宿主不再着色。 */
+   z-index 10。暗色观感是组件自带令牌，宿主不再着色。查找会话期让位装配会
+   在壳上写内联 top（查找条下方），关闭即清、回落本条原位。 */
 .align-float {
     position: absolute;
     top: 14px;

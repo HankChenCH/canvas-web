@@ -177,7 +177,11 @@ onUnmounted(clearHoverTimer)
 /* 气泡：主题化抬升面（菜单/右键菜单同族令牌）。Teleport 出 wrapper 后令牌
    随气泡自身的 portal 根类 .cn-tooltip__bubble 从 theme.css 供给（见头注）；
    fixed + 内联视口坐标（见组件头注「fixed 定位」）；pointer-events: none 被
-   动浮示不劫持指针；z-50 在 DropdownMenu 弹层（z-40）/submenu（z-41）之上 */
+   动浮示不劫持指针；z-50 在 DropdownMenu 弹层（z-40）/submenu（z-41）之上。
+   宽度受视口约束 + 折行（overlay-viewport-fit FR-7）：长文案不再 nowrap 单行
+   撑破视口被静默裁尾——max-width 取视口宽减两侧留白（popupPosition 的
+   POPUP_MARGIN 4px 两侧同量级），放开折行且长英文串任意点折行（无空格断点
+   同防）；既有视口钳位（placePopupInViewport 两段补钳）不动 */
 .cn-tooltip__bubble {
     position: fixed;
     z-index: 50;
@@ -190,6 +194,7 @@ onUnmounted(clearHoverTimer)
     color: var(--cn-fg);
     font-size: 12px;
     line-height: 1.4;
-    white-space: nowrap;
+    max-width: calc(100vw - 8px);
+    overflow-wrap: anywhere;
 }
 </style>

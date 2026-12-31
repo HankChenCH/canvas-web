@@ -446,3 +446,117 @@ test.describe('react 页冒烟', () => {
         await expect(page.locator(X_FIELD)).toHaveValue(String(expectedX))
     })
 })
+
+// ---------------------------------------------------------------------------
+// 查找期对齐浮条让位（spec 20261231-b004 FR-3，场景 S3）：查找会话打开时宿主
+// 定位壳把对齐浮条下移到查找条下方不叠放，关闭回原位。断言 = 宿主页 boundingBox
+// 相对几何（壳位移是宿主行为，包组件零改动）；vue / react 两宿主页都接线，两页
+// 同测。⌘F 开条 → 量几何 → ✕ 关 → 回位，全程只经既有 data-* 钩子。
+// ---------------------------------------------------------------------------
+
+const FIND_BAR = '[data-find-bar]'
+/** 让位间距常量（宿主壳实现的 8px）± 亚像素容差带 */
+const YIELD_GAP_RANGE: [number, number] = [7.5, 8.5]
+
+async function alignFloatYieldsToFindBar(page: Page, url: string): Promise<void> {
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator(`${CANVAS} canvas`).first()).toBeVisible()
+    const floatBar = page.locator(ALIGN_FLOAT)
+    await expect(floatBar).toBeVisible()
+
+    // 开前原位（顶部居中宿主壳）
+    const floatBefore = await floatBar.boundingBox()
+    expect(floatBefore).not.toBeNull()
+
+    await page.keyboard.press('ControlOrMeta+f')
+    const bar = page.locator(FIND_BAR)
+    await expect(bar).toBeVisible()
+
+    // 让位：浮条顶边落在查找条下缘之下不叠放，间距在让位带内（8px + 容差）。
+    // 壳位移写在订阅通知后的下一帧，先轮询到落定再取单次读数断上限
+    const gapOf = async (): Promise<number> => {
+        const barBox = await bar.boundingBox()
+        const floatBox = await floatBar.boundingBox()
+        if (barBox === null || floatBox === null) return Number.NEGATIVE_INFINITY
+        return floatBox.y - (barBox.y + barBox.height)
+    }
+    await expect.poll(gapOf).toBeGreaterThanOrEqual(YIELD_GAP_RANGE[0])
+    expect(await gapOf()).toBeLessThanOrEqual(YIELD_GAP_RANGE[1])
+
+    // 回位：Esc 关闭会话（条开即聚焦查询框，输入内 Esc = 本组件键面直关——
+    // 两包同契约），壳回开前原位（亚像素内相等）。不走 ✕ 钮：react 页查找条
+    // 钮面点按被宿主原生监听先收（合成 stop 拦不住，既有已知缺陷，不在本票面）
+    await page.keyboard.press('Escape')
+    await expect(bar).toHaveCount(0)
+    const floatAfter = await floatBar.boundingBox()
+    expect(floatAfter).not.toBeNull()
+    expect(Math.abs(floatAfter!.y - floatBefore!.y)).toBeLessThanOrEqual(0.5)
+}
+
+test('查找期对齐浮条让位：vue 页宿主壳下移到查找条下方，关闭回原位', async ({ page }) => {
+    await alignFloatYieldsToFindBar(page, '/')
+})
+
+test('查找期对齐浮条让位：react 页宿主壳下移到查找条下方，关闭回原位', async ({ page }) => {
+    await alignFloatYieldsToFindBar(page, REACT_PAGE_URL)
+})
+
+// ---------------------------------------------------------------------------
+// 窄视口查找条几何（spec 20261231-b004 FR-2，场景 S2）：真实浏览器布局下查找
+// 条所在视口窄于条自然宽时，条整体收进视口、两端钮完整可见（宿主 overflow 不
+// 再裁切）。两页定位契约不同：vue 页查找条挂 CanvasSurface 内（定位上下文 =
+// 画布区），960px 视口使画布区落在「窄于条自然宽、宽于条最小内容宽」工作带
+// （更窄则输入框 64px 下限 + 钮不收缩的内容放不下，属换行堆叠被否决后的边界
+// 外态）；react 目验页查找条宿主为页级覆盖层（定位上下文 = 页视口），640px
+// 即窄于条自然宽触发钳制。vue 页 ✕ 真实点击关条证可点；react 页钮面点按被
+// 宿主原生监听先收为既有已知缺陷（不在本票面），几何可见性同量断言。
+// ---------------------------------------------------------------------------
+
+const CANVAS_AREA = '.canvas-area'
+
+async function findBarFitsNarrowViewport(page: Page, url: string): Promise<void> {
+    const isVuePage = url === '/'
+    // 1040 = 画布区 ≈ 500px：高于条最小内容宽（钳制可完整收纳）、低于条自然宽
+    //（钳制真实生效）；更窄的画布区放不下 64px 下限输入框 + 不收缩钮的内容，
+    // 属换行堆叠被否决后的边界外态
+    await page.setViewportSize({ width: isVuePage ? 1040 : 640, height: 800 })
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator(`${CANVAS} canvas`).first()).toBeVisible()
+    const bar = page.locator(FIND_BAR)
+    await page.keyboard.press('ControlOrMeta+f')
+    await expect(bar).toBeVisible()
+
+    // 可见域 = 条的定位上下文（vue 画布区 / react 页视口）
+    const vp = page.viewportSize()!
+    const visible = isVuePage
+        ? await page.locator(CANVAS_AREA).boundingBox()
+        : { x: 0, width: vp.width }
+    expect(visible).not.toBeNull()
+    const barBox = await bar.boundingBox()
+    expect(barBox).not.toBeNull()
+    // 条整体在所在视口内（FR-2 修复目的：两端不再被宿主 overflow 裁切）
+    expect(barBox!.x).toBeGreaterThanOrEqual(visible!.x)
+    expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(visible!.x + visible!.width)
+
+    // 条两端最外侧钮完整在所在视口内
+    for (const hook of ['find-close', 'find-next']) {
+        const btnBox = await page.locator(`[data-${hook}]`).boundingBox()
+        expect(btnBox, hook).not.toBeNull()
+        expect(btnBox!.x).toBeGreaterThanOrEqual(visible!.x)
+        expect(btnBox!.x + btnBox!.width).toBeLessThanOrEqual(visible!.x + visible!.width)
+    }
+
+    // 可点实证（vue 页）：✕ 点击关条摘除
+    if (isVuePage) {
+        await page.locator('[data-find-close]').click()
+        await expect(bar).toHaveCount(0)
+    }
+}
+
+test('窄视口下查找条整体收进画布视口、两端钮完整可见，✕ 可点关条：vue 页', async ({ page }) => {
+    await findBarFitsNarrowViewport(page, '/')
+})
+
+test('窄视口下查找条整体收进画布视口、两端钮完整可见：react 页', async ({ page }) => {
+    await findBarFitsNarrowViewport(page, REACT_PAGE_URL)
+})

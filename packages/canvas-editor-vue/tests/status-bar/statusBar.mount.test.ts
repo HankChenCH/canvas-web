@@ -9,6 +9,7 @@
  * - 资源/保存/反馈段：宿主注入 prop（资源就绪/保存态/动作结果），缺省隐藏；
  * - schema 声明态段：组件直读 ui 分支（已注入顶层 N 键 / 无候选）。
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 
@@ -418,6 +419,132 @@ describe('StatusBar：瞬时反馈段（宿主注入）', () => {
         await wrapper.setProps({ feedback: '' })
         expect(wrapper.find('[data-feedback]').exists()).toBe(false)
         wrapper.unmount()
+    })
+})
+
+describe('StatusBar：长文案段截断与读数段保号（overlay-viewport-fit FR-1，场景 S1）', () => {
+    /** 长诊断（宿主注入量级）：状态栏任意窗口宽度无静默裁切——段内省略号截断
+     *  由 CSS 呈现（jsdom 不算样式表，截断声明按样式文本结构断言，见下组），
+     *  DOM 层可断言的是 title 挂段内完整文案（悬停看全文）与读数段保号在场 */
+    const LONG_DIAGNOSTIC =
+        '保存失败：schema 校验拒绝——additionalProperties 开放映射契约已废除，' +
+        '动态键 banner.src / banner.alt / order.items[].qty 请由宿主组装成具体 properties 后重新注入'
+    const LONG_RESOURCE_NOTE =
+        '资源物化中（在途 4）：banner.png / logo.svg / qr-bg.webp / seal.png——' +
+        '大图逐张解码入位，期间导出以占位底色呈现'
+
+    it('长诊断反馈段：title 挂完整文案、文本不丢字；schema 被拒明细段同款截断', async () => {
+        const editor = makeEditor()
+        const wrapper = mountBar(editor, { feedback: LONG_DIAGNOSTIC })
+        // 开放映射注入被拒：明细段吃教学明细（长诊断在案场景）
+        editor.setDataSourceSchema({
+            type: 'object',
+            properties: { name: { type: 'string' } },
+            additionalProperties: true,
+        })
+        await wrapper.vm.$nextTick()
+
+        const feedback = wrapper.find('[data-feedback]')
+        expect(feedback.text()).toBe(LONG_DIAGNOSTIC)
+        expect(feedback.attributes('title')).toBe(LONG_DIAGNOSTIC)
+        expect(feedback.classes()).toContain('cn-statusbar__segment--truncate')
+
+        const schema = wrapper.find('[data-schema]')
+        expect(schema.text()).toContain('schema 声明被拒')
+        expect(schema.attributes('title')).toBe(schema.text())
+        expect(schema.classes()).toContain('cn-statusbar__segment--truncate')
+        wrapper.unmount()
+    })
+
+    it('资源/保存段同款截断 + title 完整文案', async () => {
+        const editor = makeEditor()
+        const wrapper = mountBar(editor, { resourceNote: LONG_RESOURCE_NOTE, saveState: 'dirty' })
+
+        const resource = wrapper.find('[data-resource]')
+        expect(resource.text()).toBe(LONG_RESOURCE_NOTE)
+        expect(resource.attributes('title')).toBe(LONG_RESOURCE_NOTE)
+        expect(resource.classes()).toContain('cn-statusbar__segment--truncate')
+
+        const save = wrapper.find('[data-save]')
+        expect(save.text()).toBe('● 未保存')
+        expect(save.attributes('title')).toBe('● 未保存')
+        expect(save.classes()).toContain('cn-statusbar__segment--truncate')
+        wrapper.unmount()
+    })
+
+    it('长诊断在场时缩放/选中/几何读数段仍保号在场，不挂截断类', async () => {
+        const editor = makeEditor()
+        editor.setSelection(['layers', 0])
+        const wrapper = mountBar(editor, { feedback: LONG_DIAGNOSTIC })
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.find('[data-zoom]').text()).toBe('100%')
+        expect(wrapper.find('[data-selection]').text()).toBe('图层 0')
+        expect(wrapper.find('[data-geometry]').text()).toBe('x=0 y=0 · 100×50 · 左上锚')
+        for (const hook of ['[data-zoom]', '[data-selection]', '[data-geometry]']) {
+            expect(wrapper.find(hook).classes()).not.toContain('cn-statusbar__segment--truncate')
+        }
+        wrapper.unmount()
+    })
+})
+
+describe('StatusBar：极窄容器收缩梯次（overlay-viewport-fit FR-1，场景 S8 状态栏面）', () => {
+    /** jsdom 零布局不算 SFC scoped 样式表（theme.test.ts 读样式文本结构断言
+     *  先例）：梯次档位是样式契约，期望值独立留痕于此——收缩次序（票内定序）：
+     *  反馈段最先后缩（spec 拍板），其后 schema 被拒明细 → 资源 → 保存依次让位，
+     *  读数段不入梯次（min-width:auto 缺省不缩，保号），不设隐藏段 */
+    const LADDER: ReadonlyArray<[string, number]> = [
+        ['--feedback', 8],
+        ['--schema', 5],
+        ['--resource', 3],
+        ['--save', 1],
+    ]
+
+    // jsdom 环境下全局 URL 会把 file 基解析成 http，import.meta.url 相对解析不可用
+    // （theme.test.ts 先例不适用）：改用包根相对路径（vitest cwd = 包根）
+    const statusBarStyle = readFileSync('src/status-bar/StatusBar.vue', 'utf8')
+    const styleBlock = statusBarStyle.slice(
+        statusBarStyle.indexOf('<style scoped>') + '<style scoped>'.length,
+        statusBarStyle.indexOf('</style>'),
+    )
+    /** 朴素分块（块前注释先剥掉）：按 `}` 切，`{` 前是选择器、后是块体 */
+    const blocksOf = styleBlock
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split('}')
+        .slice(0, -1)
+
+    const ruleBodyOf = (selectorPart: string): string | undefined => {
+        const chunk = blocksOf.find((c) => c.includes(selectorPart))
+        return chunk === undefined ? undefined : chunk.slice(chunk.indexOf('{') + 1)
+    }
+
+    it('截断规则：min-width:0 放行收缩 + overflow:hidden + 省略号（nowrap 已在基类）', () => {
+        const body = ruleBodyOf('cn-statusbar__segment--truncate')
+        expect(body, '缺 --truncate 规则').toBeDefined()
+        expect(body).toContain('min-width: 0')
+        expect(body).toContain('overflow: hidden')
+        expect(body).toContain('text-overflow: ellipsis')
+        const baseBody = ruleBodyOf('.cn-statusbar__segment {')
+        expect(baseBody, '缺分段基类规则').toBeDefined()
+        expect(baseBody).toContain('white-space: nowrap')
+    })
+
+    it('收缩梯次按定序降档（反馈 8 > 明细 5 > 资源 3 > 保存 1），读数基类不入梯次', () => {
+        for (const [modifier, shrink] of LADDER) {
+            const body = ruleBodyOf(`cn-statusbar__segment${modifier}`)
+            expect(body, `缺 ${modifier} 梯次规则`).toBeDefined()
+            expect(body).toContain(`flex-shrink: ${shrink}`)
+        }
+        // 梯次单调递减 = 极窄下收缩次序确定（反馈最先，保存殿后）
+        const values = LADDER.map(([, shrink]) => shrink)
+        for (let i = 1; i < values.length; i += 1) {
+            expect(values[i - 1]!).toBeGreaterThan(values[i]!)
+        }
+        // 基类（读数段消费）不带 flex-shrink：min-width:auto 缺省不缩，保号
+        const baseBody = ruleBodyOf('.cn-statusbar__segment {')
+        expect(baseBody).toBeDefined()
+        expect(baseBody).not.toContain('flex-shrink')
+        expect(baseBody).not.toContain('min-width')
     })
 })
 

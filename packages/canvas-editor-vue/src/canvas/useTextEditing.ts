@@ -281,8 +281,9 @@ export function useTextEditing(editor: EditorSession, hosts: TextEditingHosts): 
     /**
      * 工具条框位（工单 03）：屏幕恒定系的全部几何——锚点 = 图层框上缘中点折算
      * 屏幕像素（sceneToScreen 同门换算）；上缘放不下整条（锚点上方空间 < 间隙 +
-     * 条高）翻框下缘悬挂；水平以锚点居中后钳制画布视口（视口窄于工具条钳 0）。
-     * 缩放只折算锚点，条尺寸恒定（无 scale 变换）。
+     * 条高）翻框下缘悬挂；水平以锚点居中后钳制画布视口（视口窄于工具条钳 0），
+     * 纵向对称钳制视口下缘（下翻悬挂越出底缘时上收钳入，条底边贴视口底——贴底
+     * 图层下翻整条可点）。缩放只折算锚点，条尺寸恒定（无 scale 变换）。
      */
     const toolbarFrame = computed<{ left: number; top: number; height: number; flipped: boolean } | null>(() => {
         const l = layout.value
@@ -291,7 +292,11 @@ export function useTextEditing(editor: EditorSession, hosts: TextEditingHosts): 
         const anchorTop = sceneToScreen(l.box.x + l.box.width / 2, l.box.y)
         const anchorBottom = sceneToScreen(l.box.x + l.box.width / 2, l.box.y + l.box.height)
         const flipped = anchorTop.top - TOOLBAR_GAP_PX - height < 0
-        const top = flipped ? anchorBottom.top + TOOLBAR_GAP_PX : anchorTop.top - TOOLBAR_GAP_PX - height
+        const rawTop = flipped ? anchorBottom.top + TOOLBAR_GAP_PX : anchorTop.top - TOOLBAR_GAP_PX - height
+        const viewportHeight = surfaceSize.value.height
+        // 视口高未量到（0，如首帧未同步）：按「放得下」处理不误钳（popupPosition
+        // 降级同门）；视口矮于条高钳 0（不出负位，水平窄视口钳 0 同式）
+        const top = viewportHeight > 0 ? Math.min(rawTop, Math.max(0, viewportHeight - height)) : rawTop
         const left = Math.min(Math.max(anchorTop.left - width / 2, 0), Math.max(0, surfaceSize.value.width - width))
         return { left, top, height, flipped }
     })
