@@ -24,12 +24,16 @@ import { canvasFieldTarget, layerFieldTarget, readField, pairItemKey, type Field
 import AnchorDisclosureField from './fields/AnchorDisclosureField.vue'
 import PropertyField from './PropertyField.vue'
 import { IMAGE_UPLOAD_KEY } from './imageUpload'
+import { qrDensityHint } from './qrDensityHint'
 import { usePropertyPanel } from './usePropertyPanel'
 import type { CompletionSource } from '../shared/completion'
+import { useViewport } from '../shared/useViewport'
 
 const props = defineProps<{ editor: EditorSession }>()
 
 const panel = usePropertyPanel(props.editor)
+// 视口切片：QR 密度提示按屏幕域判定（盒文档宽 × zoom），缩放越阈提示随动消隐
+const viewport = useViewport(props.editor)
 
 // 图片上传控件缝（imageUpload）：canUpload 与裸上传动作都是会话能力——面板以
 // 持有的 EditorSession 提供一次，宿主零接线（上传实现仍归宿主注入的
@@ -46,6 +50,16 @@ provide(IMAGE_UPLOAD_KEY, {
  */
 function fieldCompletionSource(field: FieldDef): CompletionSource | null {
     return field.control === 'rowsPath' ? panel.rowsPathSource.value : panel.completionSource.value
+}
+
+/**
+ * QR 值字段的密度提示（呈现镜像，判定数据来自共享评估纯函数）：仅二维码内容
+ * 字段行下发——选中小盒 QR 呈不可扫提示与建议盒宽数值，盒放大/缩放越阈即消。
+ * 判定随选中层、盒与视口缩放联动（useViewport 切片进本 computed 依赖）。
+ */
+function fieldDensityHint(field: FieldDef): string | undefined {
+    if (field.control !== 'resourceValue') return undefined
+    return qrDensityHint(panel.layer.value, panel.layerBox.value, viewport.value.zoom) ?? undefined
 }
 
 interface RenderField {
@@ -127,10 +141,12 @@ const visibleSections = computed<readonly RenderSection[]>(() => {
                 // 否则随层标记态（工单 02 单一事实源）
                 dataMode: field.data ? (panel.isDataMarked(field) ? 'expression' : 'static') : undefined,
                 locked,
-                // 锁定期行提示让位编辑中提示（锁定 ≠ 信息错误：来源说清楚）
+                // 锁定期行提示让位编辑中提示（锁定 ≠ 信息错误：来源说清楚）；
+                // 未锁定时 QR 值字段优先密度提示（互斥：该字段无 schema hint）
                 hint: locked
                     ? CONTENT_LOCK_HINT
-                    : (field.hint && hintTarget ? (field.hint(hintTarget, statuses) ?? undefined) : undefined),
+                    : (fieldDensityHint(field) ??
+                      (field.hint && hintTarget ? (field.hint(hintTarget, statuses) ?? undefined) : undefined)),
                 resourceStatus:
                     field.control === 'imageSrc' && typeof read.value === 'string' && read.value !== ''
                         ? statuses[read.value]

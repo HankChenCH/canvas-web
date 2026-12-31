@@ -21,6 +21,7 @@ export {
     loadCanvasFont,
 } from './fonts'
 export { QR_FIXED_OPTIONS, qrDataUrl, qrModuleMatrix, type QrModuleMatrix } from './qr'
+export { QR_SCAN_MIN_PX_PER_MODULE, assessQrScanDensity, type QrScanDensity } from './qrDensity'
 export {
     Materializer,
     createBrowserLoaders,
