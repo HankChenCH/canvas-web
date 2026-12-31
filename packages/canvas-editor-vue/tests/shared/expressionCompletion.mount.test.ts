@@ -722,6 +722,26 @@ describe('portal 与锚点重算（jsdom 布局为零，rect 经 mock 钉坐标�
     })
 })
 
+/* ------------------------------------ 超长键名候选截断（overlay-viewport-fit FR-6，S6） */
+
+describe('超长键名候选截断（overlay-viewport-fit FR-6，S6）', () => {
+    it('超长段名候选：段名单行省略截断（truncate 同 description 款）、title 挂全路径、段名文本不丢字', async () => {
+        const LONG_KEY = `bannerImageDesktopOverlay${'x'.repeat(120)}`
+        const longKeySource: CompletionSource = (expr) =>
+            expr === ''
+                ? { partial: '', candidates: [{ path: `row.${LONG_KEY}`, segment: LONG_KEY, type: 'string' }] }
+                : null
+        const harness = mountHost('textarea', longKeySource)
+        await type(harness, '{{', 2)
+
+        const option = optionEls()[0]!
+        const segment = option.querySelector('.cn-completion__segment')!
+        expect(segment.textContent).toBe(LONG_KEY) // DOM 全文，截断归呈现层
+        expect(segment.classList.contains('truncate')).toBe(true) // 单行省略（min-size 归零防横向滚动）
+        expect(option.getAttribute('title')).toBe(`row.${LONG_KEY}`) // 悬停看全路径
+    })
+})
+
 /* ------------------------------------------------- 调用片段补全（工单 12） */
 
 describe('调用片段补全（expression-type-methods 工单 12）', () => {
