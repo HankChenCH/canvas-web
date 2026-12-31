@@ -214,6 +214,36 @@ describe('withDisplayFit（显示适配视图变换）', () => {
         expect(view.layers[1]).toMatchObject({ fontSize: 8 })
     })
 
+    it('设定字号为 Infinity 时有界终止：显示字号原样保持设定值、不进递减扫描', () => {
+        const view = withDisplayFit(canvasOf([
+            textLayer({
+                expression: '{{certNo}}',
+                text: 'abcdefghij',
+                fontSize: Number.POSITIVE_INFINITY,
+                shape: { width: 30, height: 60 },
+            }),
+        ]))
+        expect(view.layers[0]).toMatchObject({
+            type: 'TextLayer',
+            fontSize: Number.POSITIVE_INFINITY,
+            text: 'abcdefghij',
+        })
+    })
+
+    it('设定字号为超大有限值（1e9）时有界终止：显示字号按容纳语义落 9', () => {
+        const view = withDisplayFit(canvasOf([
+            textLayer({
+                expression: '{{certNo}}',
+                text: 'abcde',
+                fontSize: 1e9,
+                shape: { width: 25, height: 60 },
+            }),
+        ]))
+        // 手算（与 16 号同门）：5 ASCII 字宽 2.75 × 字号；1e9 号远超盒宽 25 →
+        // 容纳区间内首个容纳字号 9（2.75 × 9 = 24.75 ≤ 25）
+        expect(view.layers[0]).toMatchObject({ type: 'TextLayer', fontSize: 9, text: 'abcde' })
+    })
+
     it('autoWidth 文本层以文档解析宽钉定：视图清标志写解析值、字号不受影响', () => {
         const view = withDisplayFit(
             canvasOf([

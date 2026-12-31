@@ -12,7 +12,8 @@
  * - 度量/断行复用内核布局原语（textLines/lineHeightPx/layerWidth/contentWidth/…），
  *   与画布绘制同一 policies 注入值，断行不分叉；适配在文档坐标系判定，与画布
  *   缩放无关。
- * - 搜索 = 自设定字号起按 1px 步长线性递减扫描，取首个容纳字号。线性下降不假设
+ * - 搜索 = 自设定字号起按 1px 步长线性递减扫描（非有限值不进扫描、起点钳制到
+ *   有限上界，毒值/超大字号驱动不了无界递减），取首个容纳字号。线性下降不假设
  *   度量器随字号单调（二分会漏掉非单调度量器的首个容纳值），1px 是显示可辨的
  *   最小粒度；扫描只在溢出的标记层发生，且预览视图按文档版本 memo，常态零成本。
  */
@@ -35,6 +36,12 @@ import {
 const MIN_DISPLAY_FONT_SIZE_PX = 8
 /** 显示字号搜索步长（px）：线性递减扫描的最小可辨粒度 */
 const SEARCH_STEP_PX = 1
+/**
+ * 显示字号扫描上界（px）：项目字号语义（属性面板字号 min 1 无上限声明、字号预设
+ * 顶格 40、缺省 24）下取 256 覆盖海报级大字——设定字号超出时扫描起点钳制到此，
+ * 毒值/超大设定值不得驱动无界递减；容纳判定区间 [下限, 上界] 语义不变
+ */
+const MAX_SEARCH_FONT_SIZE_PX = 256
 
 /** 文档 → 显示适配视图：标记文本层显示字号收缩至容纳，其余子树结构共享引用 */
 export function withDisplayFit(canvas: Canvas, policies?: TextLayoutPolicies): Canvas {
@@ -127,9 +134,15 @@ function pinGeometry(layer: TextLayer, policies?: TextLayoutPolicies): TextLayer
  */
 function displayFontSize(layer: TextLayer, policies?: TextLayoutPolicies): number {
     const setSize = layer.fontSize
-    if (setSize <= MIN_DISPLAY_FONT_SIZE_PX) return setSize
+    // 非有限字号不进扫描：wire 数字域可注入 Infinity（1e999 经 JSON.parse）与
+    // NaN/−Infinity，原样保持设定字号（不放大不兜底）——毒值驱动递减即恒真循环
+    if (!Number.isFinite(setSize) || setSize <= MIN_DISPLAY_FONT_SIZE_PX) return setSize
     const fitsAt = layer.autowrap ? wrapFitsAt(layer, policies) : singleLineFitsAt(layer, policies)
-    for (let size = setSize; size > MIN_DISPLAY_FONT_SIZE_PX; size -= SEARCH_STEP_PX) {
+    // 设定字号超扫描上界时先验「容纳即设定字号」（只缩不放对一切有限值成立）；
+    // 扫描起点钳制到有限上界，超大有限值同样进不了无界递减
+    if (setSize > MAX_SEARCH_FONT_SIZE_PX && fitsAt(setSize)) return setSize
+    const upper = Math.min(Math.trunc(setSize), MAX_SEARCH_FONT_SIZE_PX)
+    for (let size = upper; size > MIN_DISPLAY_FONT_SIZE_PX; size -= SEARCH_STEP_PX) {
         if (fitsAt(size)) return size
     }
     return MIN_DISPLAY_FONT_SIZE_PX
