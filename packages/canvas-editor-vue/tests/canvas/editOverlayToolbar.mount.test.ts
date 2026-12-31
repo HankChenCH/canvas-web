@@ -488,6 +488,30 @@ describe('翻转与水平钳制：上缘放不下翻框下缘，水平钳画布�
         expect(styleOf(wrapper)).toContain('left: 0px')
         expect(styleOf(wrapper)).toContain('top: 68px')
     })
+
+    it('图层框下缘越出视口下缘：翻下后 bottom 钳入视口，条底边贴视口底（全部控件可点）', async () => {
+        const editor = makeEditor([textLayer({ position: { anchor: 'top-left', x: 200, y: 20 }, shape: { height: 555 } })])
+        const wrapper = mountOverlay(editor)
+        await beginEditing(wrapper, ['layers', 0])
+
+        // 盒 (200,20,100,555)：上缘空间 20−4−28 < 0 → 翻框下缘 rawTop = 575+4 = 579，
+        // 条底边 579+28 = 607 > 600 → bottom 钳制到 600−28 = 572：底边 600 贴视口底，
+        // 整条在视口内（水平钳制不变：左 = clamp(250−120, 0, 560) = 130）
+        expect(styleOf(wrapper)).toContain('left: 130px')
+        expect(styleOf(wrapper)).toContain('top: 572px')
+    })
+
+    it('视口尺寸未量到（0×0）：bottom 钳制不误收口（量不到按原位放，popupPosition 降级同门）', async () => {
+        const editor = new EditorSession({ scheduleFrame: nullScheduler })
+        editor.openDocument({ width: 800, height: 600, background: null, layers: [
+            textLayer({ position: { anchor: 'top-left', x: 200, y: 20 }, shape: { height: 555 } }),
+        ] })
+        const wrapper = mountOverlay(editor)
+        await beginEditing(wrapper, ['layers', 0])
+
+        // surfaceSize 未同步（0×0）：钳制无界可依 → 保持翻转原位 top = 579（不误钳 0）
+        expect(styleOf(wrapper)).toContain('top: 579px')
+    })
 })
 
 describe('豁免集：textarea + 整条工具条（表面组件指针分流用）', () => {

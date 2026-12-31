@@ -28,6 +28,7 @@ const BUBBLE_PAD_X_PX = 6
 const BUBBLE_PAD_Y_PX = 3
 const BUBBLE_RADIUS_PX = 3
 const BUBBLE_GAP_PX = 6
+// 气泡贴缘翻转与钳制见 placeBubbleAxis
 
 /** 已发过 roundRect 降级留痕的 ctx 实例（WeakSet 按实例记，非模块级布尔） */
 const roundRectWarnedCtxs = new WeakSet<object>()
@@ -68,6 +69,26 @@ function traceRoundedRectPath(
 }
 
 /**
+ * 气泡单轴落点（钳位先例 placePopupInViewport 同款三段决策）：外侧优先 → 气泡盒
+ * 越出画布视口翻矩形内侧 → 翻转仍放不下钳入视口（盒缘贴视口界）。翻转触发以
+ * 气泡盒整体越出为准（矩形贴缘但外侧仍放得下不扰动）；视口界未量到（surface 边
+ * ≤ 0，如呈现环境未同步）按「放得下」处理不误翻转不误钳。
+ */
+function placeBubbleAxis(
+    anchorOutside: number,
+    flipInside: number,
+    boxSize: number,
+    viewportStart: number,
+    viewportSpan: number,
+): number {
+    if (!(viewportSpan > 0)) return anchorOutside
+    const viewportEnd = viewportStart + viewportSpan
+    if (anchorOutside + boxSize <= viewportEnd) return anchorOutside
+    if (flipInside >= viewportStart && flipInside + boxSize <= viewportEnd) return flipInside
+    return Math.max(viewportStart, Math.min(anchorOutside, viewportEnd - boxSize))
+}
+
+/**
  * 绘制画拉橡皮筋（供组合画笔复用：调用的前提是 ctx 已施加呈现变换）。
  * 无会话或零尺寸矩形（按下未动）零笔画。
  */
@@ -91,7 +112,8 @@ export function drawCreateRubberBand(
     ctx.strokeRect(x, y, width, height)
     ctx.setLineDash([])
 
-    // W×H 尺寸气泡：暗底胶囊挂矩形右下角外侧，屏幕观感恒定（字号/留白 / zoom）
+    // W×H 尺寸气泡：暗底胶囊挂矩形右下角外侧，屏幕观感恒定（字号/留白 / zoom）；
+    // 气泡盒越出画布视口时翻到矩形内侧显示（画拉到画布角落读数可见）
     const fontPx = BUBBLE_FONT_PX / zoom
     const padX = BUBBLE_PAD_X_PX / zoom
     const padY = BUBBLE_PAD_Y_PX / zoom
@@ -99,8 +121,11 @@ export function drawCreateRubberBand(
     const label = `${Math.round(width)} × ${Math.round(height)}`
     const boxWidth = ctx.measureText(label).width + padX * 2
     const boxHeight = fontPx + padY * 2
-    const boxX = x + width + BUBBLE_GAP_PX / zoom
-    const boxY = y + height + BUBBLE_GAP_PX / zoom
+    const gap = BUBBLE_GAP_PX / zoom
+    // 画布视口的场景界（surface 权威值 / zoom 折算跨度，cam 平移定起点）
+    const surface = editor.getSurfaceSize()
+    const boxX = placeBubbleAxis(x + width + gap, x + width - gap - boxWidth, boxWidth, args.viewport.x, surface.width / zoom)
+    const boxY = placeBubbleAxis(y + height + gap, y + height - gap - boxHeight, boxHeight, args.viewport.y, surface.height / zoom)
     ctx.fillStyle = BUBBLE_BG
     ctx.beginPath()
     traceRoundedRectPath(ctx, boxX, boxY, boxWidth, boxHeight, BUBBLE_RADIUS_PX / zoom)
