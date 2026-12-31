@@ -117,6 +117,9 @@ const transient = useTransientFeedback()
 /** 反馈段读数：宿主注入文案优先（宿主动作语义、长驻），否则包内瞬时反馈补位 */
 const feedbackText = computed(() => (props.feedback !== '' ? props.feedback : transient.message.value))
 
+/** 保存态段读数（title 与文本同源：悬停看段内完整文案） */
+const saveLabel = computed(() => (props.saveState === 'dirty' ? '● 未保存' : '○ 已保存'))
+
 /** 缩放步进（playground 浮条先例收编）：以视口中心为锚 ×/÷ 因子，平移不跳变 */
 function zoomBy(factor: number): void {
     const { width, height } = props.editor.getSurfaceSize()
@@ -172,19 +175,35 @@ const zoomItems = computed<DropdownMenuEntry[]>((): DropdownMenuEntry[] => [
         </template>
         <template v-if="props.resourceNote !== ''">
             <span class="cn-statusbar__divider" aria-hidden="true"></span>
-            <span class="cn-statusbar__segment" data-resource>{{ props.resourceNote }}</span>
+            <span
+                class="cn-statusbar__segment cn-statusbar__segment--truncate cn-statusbar__segment--resource"
+                data-resource
+                :title="props.resourceNote"
+            >{{ props.resourceNote }}</span>
         </template>
         <template v-if="props.saveState !== undefined">
             <span class="cn-statusbar__divider" aria-hidden="true"></span>
-            <span class="cn-statusbar__segment" data-save>
-                {{ props.saveState === 'dirty' ? '● 未保存' : '○ 已保存' }}
+            <span
+                class="cn-statusbar__segment cn-statusbar__segment--truncate cn-statusbar__segment--save"
+                data-save
+                :title="saveLabel"
+            >
+                {{ saveLabel }}
             </span>
         </template>
         <span class="cn-statusbar__divider" aria-hidden="true"></span>
-        <span class="cn-statusbar__segment" data-schema>{{ schemaLabel }}</span>
+        <span
+            class="cn-statusbar__segment cn-statusbar__segment--truncate cn-statusbar__segment--schema"
+            data-schema
+            :title="schemaLabel"
+        >{{ schemaLabel }}</span>
         <template v-if="feedbackText !== ''">
             <span class="cn-statusbar__divider" aria-hidden="true"></span>
-            <span class="cn-statusbar__segment" data-feedback>{{ feedbackText }}</span>
+            <span
+                class="cn-statusbar__segment cn-statusbar__segment--truncate cn-statusbar__segment--feedback"
+                data-feedback
+                :title="feedbackText"
+            >{{ feedbackText }}</span>
         </template>
         <span class="cn-statusbar__divider" aria-hidden="true"></span>
         <button
@@ -251,6 +270,34 @@ const zoomItems = computed<DropdownMenuEntry[]>((): DropdownMenuEntry[] => [
 
 .cn-statusbar__segment--pending {
     color: var(--cn-accent);
+}
+
+/* 长文案段截断与收缩梯次（overlay-viewport-fit FR-1，场景 S8 状态栏面）：极窄
+   视口无静默裁切——长文案段（反馈 / schema 被拒明细 / 资源 / 保存）放行收缩
+   （min-width 归零 + 省略号截断，nowrap 基类已有），title 挂段内完整文案悬停
+   看全文；缩放/选中/几何/快捷键读数段保号不缩（min-width auto 缺省，不入梯次）。
+   收缩梯次（票内定序，不设隐藏段）：反馈段最先后缩（spec 拍板），其后被拒明细、
+   资源、保存依次让位；档距拉开避免同档竞争抖动 */
+.cn-statusbar__segment--truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cn-statusbar__segment--feedback {
+    flex-shrink: 8;
+}
+
+.cn-statusbar__segment--schema {
+    flex-shrink: 5;
+}
+
+.cn-statusbar__segment--resource {
+    flex-shrink: 3;
+}
+
+.cn-statusbar__segment--save {
+    flex-shrink: 1;
 }
 
 .cn-statusbar__divider {
