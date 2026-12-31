@@ -6,6 +6,8 @@ import { QR_SCAN_MIN_PX_PER_MODULE, assessQrScanDensity } from '../src/qrDensity
  * 期望值全部来自手算算例，模块数为 QR 规范常量（qr.test.ts 同款 oracle，
  * 库无关）：'A' 1 字节 @ ECC H → version 1 = 21×21 模块；
  * 'https://example.com/join' 23 字节 @ ECC H → version 3 = 29×29 模块。
+ * 阈值无注入面（收口在导出常量）：涉阈期望值以 常量 × 模块数 直接断言，
+ * 数值与手算算例一致。
  */
 describe('QR 可扫密度评估：每模块屏幕像素换算、阈值判定、建议盒尺寸反推', () => {
     it('阈值常量契约：2 屏幕像素/模块（经验下限，来源见 qrDensity 头注）', () => {
@@ -13,12 +15,12 @@ describe('QR 可扫密度评估：每模块屏幕像素换算、阈值判定、�
     })
 
     it('恰在阈值：21 模块配 42px 屏盒 → 每模块 2px，不低于阈值（=阈值视为可扫）', () => {
-        expect(assessQrScanDensity('A', 42, 1)).toEqual({
+        expect(assessQrScanDensity('A', 21 * QR_SCAN_MIN_PX_PER_MODULE, 1)).toEqual({
             moduleCount: 21,
             perModulePx: 2,
             belowScanThreshold: false,
-            suggestedMinBoxPx: 42,
-            suggestedMinBoxDocPx: 42,
+            suggestedMinBoxPx: 21 * QR_SCAN_MIN_PX_PER_MODULE,
+            suggestedMinBoxDocPx: 21 * QR_SCAN_MIN_PX_PER_MODULE,
         })
     })
 
@@ -27,8 +29,8 @@ describe('QR 可扫密度评估：每模块屏幕像素换算、阈值判定、�
             moduleCount: 21,
             perModulePx: 1,
             belowScanThreshold: true,
-            suggestedMinBoxPx: 42,
-            suggestedMinBoxDocPx: 42,
+            suggestedMinBoxPx: 21 * QR_SCAN_MIN_PX_PER_MODULE,
+            suggestedMinBoxDocPx: 21 * QR_SCAN_MIN_PX_PER_MODULE,
         })
     })
 
@@ -37,7 +39,7 @@ describe('QR 可扫密度评估：每模块屏幕像素换算、阈值判定、�
         expect(density.perModulePx).toBeCloseTo(15 / 21, 10)
         expect(density.belowScanThreshold).toBe(true)
         // 建议值两域同给：屏 42px；文档域反推 42 / 0.5 = 84
-        expect(density.suggestedMinBoxPx).toBe(42)
+        expect(density.suggestedMinBoxPx).toBe(21 * QR_SCAN_MIN_PX_PER_MODULE)
         expect(density.suggestedMinBoxDocPx).toBe(84)
     })
 
@@ -46,23 +48,15 @@ describe('QR 可扫密度评估：每模块屏幕像素换算、阈值判定、�
         expect(density.moduleCount).toBe(29)
         expect(density.perModulePx).toBeCloseTo(40 / 29, 10)
         expect(density.belowScanThreshold).toBe(true)
-        expect(density.suggestedMinBoxPx).toBe(58)
-        expect(density.suggestedMinBoxDocPx).toBe(58)
+        expect(density.suggestedMinBoxPx).toBe(29 * QR_SCAN_MIN_PX_PER_MODULE)
+        expect(density.suggestedMinBoxDocPx).toBe(29 * QR_SCAN_MIN_PX_PER_MODULE)
     })
 
     it('文档域建议值向上取整：29 模块 @ zoom 0.7 → 建议 58 / 0.7 = 82.86 → 83', () => {
         const density = assessQrScanDensity('https://example.com/join', 40, 0.7)
         expect(density.belowScanThreshold).toBe(true)
-        expect(density.suggestedMinBoxPx).toBe(58)
+        expect(density.suggestedMinBoxPx).toBe(29 * QR_SCAN_MIN_PX_PER_MODULE)
         expect(density.suggestedMinBoxDocPx).toBe(83)
-    })
-
-    it('阈值注入面：阈值降为 1px/模块时 21px 屏盒可扫，建议盒宽反推为 21', () => {
-        const density = assessQrScanDensity('A', 21, 1, 1)
-        expect(density.perModulePx).toBe(1)
-        expect(density.belowScanThreshold).toBe(false)
-        expect(density.suggestedMinBoxPx).toBe(21)
-        expect(density.suggestedMinBoxDocPx).toBe(21)
     })
 
     it('空内容无码可评：显式报错（不产假评估）', () => {

@@ -112,7 +112,7 @@ export function PropertyPanel({ editor }: { editor: EditorSession }): ReactNode 
         return result
         // CONTENT_LOCK_HINT 是模块内常量字面，不构成依赖
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [panel.layer, panel.selection, panel.canvas, panel.sections, panel.contentLocked, panel.isDataMarked, panel.resourceStatuses, panel.rowsPathDrifted, viewport])
+    }, [panel.layer, panel.selection, panel.canvas, panel.sections, panel.contentLocked, panel.isDataMarked, panel.resourceStatuses, panel.rowsPathDrifted, viewport.zoom])
 
     /**
      * pair 自适应列的禁用态替代显示：自适应开 → layerBoxAt 解析值（gizmo 同

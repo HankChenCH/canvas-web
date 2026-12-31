@@ -54,7 +54,7 @@ function fieldCompletionSource(field: FieldDef): CompletionSource | null {
 
 /**
  * QR 值字段的密度提示（呈现镜像，判定数据来自共享评估纯函数）：仅二维码内容
- * 字段行下发——选中小盒 QR 呈不可扫提示与建议盒宽数值，放大/放大缩放越阈即消。
+ * 字段行下发——选中小盒 QR 呈不可扫提示与建议盒宽数值，盒放大/缩放越阈即消。
  * 判定随选中层、盒与视口缩放联动（useViewport 切片进本 computed 依赖）。
  */
 function fieldDensityHint(field: FieldDef): string | undefined {
