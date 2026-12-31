@@ -43,6 +43,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { classifyWheel, type EditorSession, type LayerType, type ResizeHandle } from '@hankchen/canvas-editor'
 
 import ContextMenu from './ContextMenu.vue'
+import ExpressionMagnifier from './ExpressionMagnifier.vue'
 import FindBar from './FindBar.vue'
 import { RESIZE_HANDLE_CURSORS } from './resizeHandles'
 import { isEditableEventTarget, isTextEntryTarget } from '../shared/editableTarget'
@@ -190,6 +191,9 @@ onMounted(() => {
     }
 
     const onWheel = (e: WheelEvent) => {
+        // 编辑滚动通道（文本录入元素 = 编辑浮层文本域等）：滚轮让路原生滚动——
+        // 不拦默认行为、不平移不缩放；录入目标判定复用绑定层既有同口径函数
+        if (isTextEntryTarget(e.target)) return
         // 画布导航独占滚轮：拦下 ctrl+wheel 的浏览器页面缩放与 plain wheel 的页面滚动
         e.preventDefault()
         const scale = deltaModeScale(e)
@@ -555,6 +559,9 @@ onBeforeUnmount(() => {
         <canvas ref="contentRef" class="cn-surface__canvas"></canvas>
         <canvas ref="overlayRef" class="cn-surface__canvas cn-surface__canvas--overlay"></canvas>
         <TextEditingOverlay ref="textEditRef" :editor="editor" />
+        <!-- 表达式放大浮层：悬停/选中表达式标记文本层时只读呈现完整源文（编辑互斥
+             由组件自管），画布表面内自钳位 -->
+        <ExpressionMagnifier :editor="editor" />
         <ContextMenu ref="contextMenuRef" :editor="editor" />
         <!-- 查找条（find-replace 工单 03）：会话开合归内核 ui.find，⌘F 经 useShortcuts
              桥分派 beginFind 后在此呈现；Esc（含焦点漂出输入框的窗口转发）/聚焦归面板 -->
