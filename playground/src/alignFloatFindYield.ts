@@ -12,8 +12,9 @@ const FIND_BAR_HOOK = '[data-find-bar]'
 /** 让位间距：查找条下缘与浮条壳的空隙（px） */
 const YIELD_GAP_PX = 8
 
-/** 会话已开但查找条尚未渲染时的重试帧数上限（框架渲染落定晚于订阅通知的时序
- *  余量；给足即弃——弃则壳维持原位，回落到改动前的既有形态而非卡死在错位） */
+/** 会话已开但查找条尚未渲染时的重试帧数上限（正常渲染落定一帧即成，20 帧 =
+ *  慢机渲染排队余量；给足即弃——弃则壳维持原位，回落到改动前的既有形态而非
+ *  卡死在错位） */
 const MAX_RENDER_WAIT_FRAMES = 20
 
 export function bindAlignFloatFindYield(options: {
@@ -41,6 +42,10 @@ export function bindAlignFloatFindYield(options: {
             if (waits < MAX_RENDER_WAIT_FRAMES) {
                 waits += 1
                 frame = requestAnimationFrame(placeBelowFindBar)
+            } else {
+                // 降级已有归宿（壳维持原位）但须可观察：warn 一次，使其与
+                // 「装配没接」在排查时可分辨
+                console.warn('alignFloatFindYield: find bar not rendered in time, yield aborted')
             }
             return
         }
