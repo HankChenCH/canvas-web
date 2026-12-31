@@ -307,6 +307,89 @@ describe('FindBar：重复 ⌘F 重新聚焦（spec 决策 5）', () => {
     })
 })
 
+// ---------------------------------------------------------------------------
+// 窄容器视口约束（spec 20261231-b004 FR-2，场景 S2）：条宽上限 = 容器宽减边距，
+// 两输入框弹性压缩到下限吸收挤压，计数与按钮不收缩。jsdom 无布局引擎，几何
+// 契约经 getComputedStyle 断言（vitest css 注入 scoped 样式），真实 flex 几何
+// 归 e2e 宿主页冒烟。
+// ---------------------------------------------------------------------------
+
+/** 窄容器挂载：宿主 360px（窄于条自然宽，S2 前提），贴宿主取真实级联 */
+function mountInWidth(editor: EditorSession, width: number) {
+    const host = document.createElement('div')
+    host.style.width = `${width}px`
+    document.body.appendChild(host)
+    const wrapper = mount(FindBar, { props: { editor }, attachTo: host })
+    return {
+        wrapper,
+        cleanup: () => {
+            wrapper.unmount()
+            host.remove()
+        },
+    }
+}
+
+describe('FindBar：窄容器视口约束（FR-2）', () => {
+    it('条最大宽钳制为容器宽减边距（calc(100% - 24px)，与 top 内缩同量）', async () => {
+        const editor = makeEditor()
+        editor.beginFind()
+        const { wrapper, cleanup } = mountInWidth(editor, 360)
+        await nextTick()
+        expect(getComputedStyle(wrapper.find('[data-find-bar]').element).maxWidth).toBe('calc(100% - 24px)')
+        cleanup()
+    })
+
+    it('输入框可收缩且有下限：flex-shrink 1（挤压吸收者）+ min-width 64px', async () => {
+        const editor = makeEditor()
+        editor.beginFind()
+        const { wrapper, cleanup } = mountInWidth(editor, 360)
+        await nextTick()
+        for (const hook of ['query', 'replace']) {
+            const input = wrapper.find(`[data-find-${hook}]`).element
+            expect(getComputedStyle(input).flexShrink).toBe('1')
+            expect(getComputedStyle(input).minWidth).toBe('64px')
+        }
+        cleanup()
+    })
+
+    it('计数与五个钮不收缩：flex-shrink 0', async () => {
+        const editor = makeEditor()
+        editor.beginFind()
+        const { wrapper, cleanup } = mountInWidth(editor, 360)
+        await nextTick()
+        for (const hook of ['count', 'prev', 'next', 'replace-one', 'replace-all', 'close']) {
+            expect(getComputedStyle(wrapper.find(`[data-find-${hook}]`).element).flexShrink).toBe('0')
+        }
+        cleanup()
+    })
+
+    it('窄容器下按钮照常可点：下一处游标前进、✕ 关闭摘条', async () => {
+        const editor = makeEditor()
+        editor.beginFind()
+        editor.setFindQuery('春季')
+        const { wrapper, cleanup } = mountInWidth(editor, 360)
+        await nextTick()
+
+        await wrapper.find('[data-find-next]').trigger('click')
+        expect(editor.findCursor).toBe(1)
+        await wrapper.find('[data-find-close]').trigger('click')
+        expect(wrapper.find('[data-find-bar]').exists()).toBe(false)
+        cleanup()
+    })
+
+    it('宽容器回归不变：输入框固定宽 132px、条居中（left 50%）与 top 12px 内缩原样', async () => {
+        const editor = makeEditor()
+        editor.beginFind()
+        const { wrapper, cleanup } = mountInWidth(editor, 1200)
+        await nextTick()
+        const bar = wrapper.find('[data-find-bar]').element
+        expect(getComputedStyle(wrapper.find('[data-find-query]').element).width).toBe('132px')
+        expect(getComputedStyle(bar).left).toBe('50%')
+        expect(getComputedStyle(bar).top).toBe('12px')
+        cleanup()
+    })
+})
+
 describe('FindBar：编辑态让路与浮层隔离', () => {
     it('文本编辑态 ⌘F 让路（桥分类器既有规则端到端）：面板不开；提交后 ⌘F 可开', async () => {
         const editor = makeEditor()
