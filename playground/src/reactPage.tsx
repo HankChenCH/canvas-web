@@ -56,6 +56,9 @@ import { EditorSession, memoizeTextPolicies, type FontCatalogEntry, type Overlay
 
 import { GridBackdropBackend } from './gridBackdrop'
 import { DEMO_GRAPH_JSON } from './demoGraph'
+// 查找期对齐浮条让位：宿主壳按内核查找会话态位移（与查找条同位叠放会让两端
+// 钮不可点），装配与 vue 目验页共用
+import { bindAlignFloatFindYield } from './alignFloatFindYield'
 import { SAMPLE_DATASET_SCHEMA } from './sampleDatasetSchema'
 
 // ---- 会话装配（宿主职责）：与 vue 目验页同一组注入缝 ----
@@ -199,6 +202,21 @@ function ReactPage(): ReactNode {
     // 参考线层 handle（工票 fee5）：承接 Ruler 拖出参考线四回调的转发目标
     // （载荷直传；内联箭头保证每次触发都取当前 ref）
     const guidesHandleRef = useRef<GuidesOverlayHandle | null>(null)
+
+    // 查找期对齐浮条让位：.canvas-area 是对齐浮条壳与查找条（CanvasSurface 内
+    // 挂）的共同定位上下文，装配按内核会话态在壳上写/清内联 top（关闭回落壳
+    // 样式 top 14 原位）；effect 返回卸装函数即订阅生命周期归宿
+    const canvasAreaRef = useRef<HTMLDivElement | null>(null)
+    const alignFloatShellRef = useRef<HTMLDivElement | null>(null)
+    useEffect(
+        () =>
+            bindAlignFloatFindYield({
+                editor,
+                container: () => canvasAreaRef.current,
+                shell: () => alignFloatShellRef.current,
+            }),
+        [],
+    )
     const forwardGuideGesture = (fire: 'begin' | 'move' | 'end', gesture: RulerGuideGesture): void => {
         const handle = guidesHandleRef.current
         if (handle === null) return
@@ -361,7 +379,7 @@ function ReactPage(): ReactNode {
                 {/* canvas-area：画布覆盖物（标尺/参考线/对齐浮条）的宿主级定位上下
                     文。覆盖物是 CanvasSurface 的兄弟而非子元素——画布事件桥全在
                     .cn-surface 上，覆盖物点击不会透进画布。 */}
-                <div className="canvas-area">
+                <div className="canvas-area" ref={canvasAreaRef}>
                     <CanvasSurface editor={editor} onReady={handleReady} />
                     {/* 参考线/吸附线层：挂点在标尺之前——拖回删除的落点判定
                         （elementFromPoint 命中 data-ruler-*）要求标尺条盖在参考线
@@ -378,8 +396,9 @@ function ReactPage(): ReactNode {
                             onGuideDragCancel={() => guidesHandleRef.current?.cancelGuideDrag()}
                         />
                     </div>
-                    {/* 对齐浮条：画布容器顶部居中宿主级挂载，浮于 CanvasSurface 之上 */}
-                    <div className="align-float">
+                    {/* 对齐浮条：画布容器顶部居中宿主级挂载，浮于 CanvasSurface 之上；
+                        查找会话期由让位装配把壳下移到查找条下方 */}
+                    <div className="align-float" ref={alignFloatShellRef}>
                         <AlignFloatBar editor={editor} />
                     </div>
                 </div>

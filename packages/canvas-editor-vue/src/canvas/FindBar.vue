@@ -240,12 +240,15 @@ defineExpose({
    在主题消费根类清单内，令牌随 html 主题信号明暗切换；条底与输入底同归
    --cn-bar-bg 半透明条底族（spec §3「FindBar 输入 .9 一并归并」），投影统一
    --cn-shadow-md（几何取一套）。定位画布顶部居中（工单 03），z 序低于右键菜单
-   （30）。 */
+   （30）。条宽上限 = 定位容器宽减边距（左右各 12px，与 top 内缩同量）：窄画布
+   下条整体收进视口、两端钮不再被宿主 overflow 裁切，输入框的 flex 收缩自此
+   真实生效（挤压吸收者，见 __input/__action 注释）。 */
 .cn-find-bar {
     position: absolute;
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
+    max-width: calc(100% - 24px);
     z-index: 25;
     display: inline-flex;
     align-items: center;
@@ -262,6 +265,9 @@ defineExpose({
 
 .cn-find-bar__input {
     width: 132px;
+    /* 条被视口钳制时的挤压吸收者：默认 flex-shrink 收缩到 64px 下限即止
+       （约四字宽，保输入可用）；计数与按钮 flex-shrink: 0 不参与挤压 */
+    min-width: 64px;
     padding: 4px 8px;
     border: 1px solid var(--cn-field-line);
     border-radius: 6px;
@@ -286,6 +292,8 @@ defineExpose({
     color: var(--cn-muted);
     font-size: 12px;
     white-space: nowrap;
+    /* 条内读数与按钮不收缩（spec 拍板 D4）：挤压全部由输入框吸收 */
+    flex-shrink: 0;
 }
 
 .cn-find-bar__note {
@@ -295,7 +303,7 @@ defineExpose({
 }
 
 /* 图标钮（上一处/下一处）与文字钮（替换/全部替换）同族：ghost + hover accent，
-   对齐 AlignFloatBar 键位观感 */
+   对齐 AlignFloatBar 键位观感；不收缩（挤压由输入框吸收，条两端钮恒可点） */
 .cn-find-bar__key {
     display: grid;
     place-content: center;
@@ -307,6 +315,7 @@ defineExpose({
     background: transparent;
     color: var(--cn-fg);
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 .cn-find-bar__action {
@@ -320,6 +329,7 @@ defineExpose({
     font-size: 12px;
     line-height: 1.4;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 .cn-find-bar__key:hover:not(:disabled),
