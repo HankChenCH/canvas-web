@@ -190,6 +190,112 @@ describe('drawCreateRubberBand（画拉橡皮筋呈现：虚线矩形 + 半透�
     })
 })
 
+describe('气泡贴缘翻转：矩形右/下缘越出画布视口时翻到矩形内侧（FR-5，钳位先例三段决策）', () => {
+    /** 有视口尺寸的会话（翻转/钳制的边界输入：surface 600×400） */
+    function newSessionWithSurface(): EditorSession {
+        const session = newSession()
+        session.setSurfaceSize(600, 400)
+        return session
+    }
+
+    it('矩形右缘越出视口右缘：气泡翻到矩形内侧（右缘贴矩形右缘内侧），纵向照常挂外侧', () => {
+        const session = newSessionWithSurface()
+        bandTo(session, 'TextLayer', 580, 140) // rect (100,100) 480×40；视口右缘 600
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+        // 外侧 586+56 = 642 > 600 → 翻内侧：右缘 = 580−6 → boxX = 518（518+56 = 574
+        // ≤ 600 放得下）；纵向 146+17 = 163 ≤ 400 放得下不翻
+        expect(ctx.calls).toEqual([
+            'fill:100,100,480,40',
+            'stroke:100,100,480,40',
+            'beginPath',
+            'round:518,146,56,17,3',
+            'fillPath',
+            'text:480 × 40@524,154.5',
+        ])
+    })
+
+    it('矩形下缘越出视口下缘：气泡翻到矩形内侧上方，横向照常挂外侧', () => {
+        const session = newSessionWithSurface()
+        bandTo(session, 'TextLayer', 180, 380) // rect (100,100) 80×280；视口下缘 400
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+        // 外侧 386+17 = 403 > 400 → 翻内侧：底缘 = 380−6 → boxY = 357（357+17 = 374
+        // ≤ 400 放得下）；横向 186+56 = 242 ≤ 600 放得下不翻
+        expect(ctx.calls).toEqual([
+            'fill:100,100,80,280',
+            'stroke:100,100,80,280',
+            'beginPath',
+            'round:186,357,56,17,3',
+            'fillPath',
+            'text:80 × 280@192,365.5',
+        ])
+    })
+
+    it('矩形右/下缘同越出（画到角落）：双轴各翻内侧', () => {
+        const session = newSessionWithSurface()
+        bandTo(session, 'TextLayer', 580, 380) // rect (100,100) 480×280
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+        expect(ctx.calls).toEqual([
+            'fill:100,100,480,280',
+            'stroke:100,100,480,280',
+            'beginPath',
+            'round:518,357,56,17,3',
+            'fillPath',
+            'text:480 × 280@524,365.5',
+        ])
+    })
+
+    it('矩形贴缘但气泡挂外侧仍放得下：保持挂外侧（翻转以气泡盒越出为触发，非贴缘不扰动）', () => {
+        const session = newSessionWithSurface()
+        bandTo(session, 'TextLayer', 490, 140) // rect 390×40：外侧 496+56 = 552 ≤ 600
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+        expect(ctx.calls).toContain('round:496,146,56,17,3')
+        expect(ctx.calls).toContain('text:390 × 40@502,154.5')
+    })
+
+    it('矩形右缘越出且翻内侧仍放不下（拖拽越过视口外）：钳入视口右缘', () => {
+        const session = newSessionWithSurface()
+        bandTo(session, 'TextLayer', 650, 140) // rect 550×40；翻内侧 588+56 = 644 > 600
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+        // 三段钳制：max(0, min(外侧 656, 视口右缘 − 盒宽 544)) = 544——气泡右缘贴
+        // 视口右缘 600，读数完整可见
+        expect(ctx.calls).toContain('round:544,146,56,17,3')
+        expect(ctx.calls).toContain('text:550 × 40@550,154.5')
+    })
+
+    it('zoom 折算：视口界按 surface/zoom 折算场景单位，屏幕观感恒定', () => {
+        const session = newSessionWithSurface()
+        session.setSurfaceSize(800, 400)
+        bandTo(session, 'TextLayer', 390, 140) // rect 290×40；zoom 2 视口右缘 = 400 场景
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 2))
+
+        // 外侧 393+28 = 421 > 400 → 翻内侧：boxX = 390−3−28 = 359（359+28 = 387 ≤ 400）；
+        // 盒 28×8.5、间隙 3（/zoom 2 折算，与既有 zoom 折算用例同口径）
+        expect(ctx.calls).toContain('round:359,143,28,8.5,1.5')
+        expect(ctx.calls).toContain('text:290 × 40@362,147.25')
+    })
+
+    it('视口尺寸未量到（0×0）：翻转不误触发，气泡照常挂外侧（量不到按原锚放）', () => {
+        const session = newSession() // surface 缺省 0×0（呈现环境未同步）
+        bandTo(session, 'TextLayer', 580, 140)
+        const ctx = mockCtx()
+        drawCreateRubberBand(ctx, session, argsAt(session, 1))
+
+        expect(ctx.calls).toContain('round:586,146,56,17,3')
+        expect(ctx.calls).toContain('text:480 × 40@592,154.5')
+    })
+})
+
 describe('roundRect 特性检测与 arc 降级（spec 20261130-42ff FR-4：旧引擎可观察降级不无声破损）', () => {
     it('roundRect 在场的 ctx：气泡走原生 roundRect 路径、零降级留痕', () => {
         const session = newSession()
