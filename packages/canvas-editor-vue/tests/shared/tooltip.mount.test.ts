@@ -266,7 +266,7 @@ describe('Tooltip：长文案宽度约束与折行（overlay-viewport-fit FR-7�
         expect(bubbleBody).toContain('overflow-wrap: anywhere')
     })
 
-    it('长文案气泡 DOM 全文呈现不截尾（折行归呈现层）；短文案既有出泡路径不动', async () => {
+    it('长文案气泡 DOM 全文呈现不截尾（折行归呈现层）', async () => {
         const LONG_LABEL = `${'气泡'.repeat(120)}End`
         const wrapper = mountTooltip({ label: LONG_LABEL })
         await hoverAndAwait(wrapper)

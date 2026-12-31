@@ -500,7 +500,8 @@ describe('StatusBar：极窄容器收缩梯次（overlay-viewport-fit FR-1，场
         ['--save', 1],
     ]
 
-    // jsdom 环境下 import.meta.url 非 file 协议：包根相对路径解析（vitest cwd = 包根）
+    // jsdom 环境下全局 URL 会把 file 基解析成 http，import.meta.url 相对解析不可用
+    // （theme.test.ts 先例不适用）：改用包根相对路径（vitest cwd = 包根）
     const statusBarStyle = readFileSync('src/status-bar/StatusBar.vue', 'utf8')
     const styleBlock = statusBarStyle.slice(
         statusBarStyle.indexOf('<style scoped>') + '<style scoped>'.length,
@@ -523,6 +524,9 @@ describe('StatusBar：极窄容器收缩梯次（overlay-viewport-fit FR-1，场
         expect(body).toContain('min-width: 0')
         expect(body).toContain('overflow: hidden')
         expect(body).toContain('text-overflow: ellipsis')
+        const baseBody = ruleBodyOf('.cn-statusbar__segment {')
+        expect(baseBody, '缺分段基类规则').toBeDefined()
+        expect(baseBody).toContain('white-space: nowrap')
     })
 
     it('收缩梯次按定序降档（反馈 8 > 明细 5 > 资源 3 > 保存 1），读数基类不入梯次', () => {
