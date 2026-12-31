@@ -446,3 +446,56 @@ test.describe('react 页冒烟', () => {
         await expect(page.locator(X_FIELD)).toHaveValue(String(expectedX))
     })
 })
+
+// ---------------------------------------------------------------------------
+// 查找期对齐浮条让位（spec 20261231-b004 FR-3，场景 S3）：查找会话打开时宿主
+// 定位壳把对齐浮条下移到查找条下方不叠放，关闭回原位。断言 = 宿主页 boundingBox
+// 相对几何（壳位移是宿主行为，包组件零改动）；vue / react 两宿主页都接线，两页
+// 同测。⌘F 开条 → 量几何 → ✕ 关 → 回位，全程只经既有 data-* 钩子。
+// ---------------------------------------------------------------------------
+
+const FIND_BAR = '[data-find-bar]'
+/** 让位间距常量（宿主壳实现的 8px）± 亚像素容差带 */
+const YIELD_GAP_RANGE: [number, number] = [7.5, 12]
+
+async function alignFloatYieldsToFindBar(page: Page, url: string): Promise<void> {
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator(`${CANVAS} canvas`).first()).toBeVisible()
+    const floatBar = page.locator(ALIGN_FLOAT)
+    await expect(floatBar).toBeVisible()
+
+    // 开前原位（顶部居中宿主壳）
+    const floatBefore = await floatBar.boundingBox()
+    expect(floatBefore).not.toBeNull()
+
+    await page.keyboard.press('ControlOrMeta+f')
+    const bar = page.locator(FIND_BAR)
+    await expect(bar).toBeVisible()
+
+    // 让位：浮条顶边落在查找条下缘之下不叠放，间距在让位带内（8px + 容差）。
+    // 壳位移写在订阅通知后的下一帧，先轮询到落定再取单次读数断上限
+    const gapOf = async (): Promise<number> => {
+        const barBox = await bar.boundingBox()
+        const floatBox = await floatBar.boundingBox()
+        if (barBox === null || floatBox === null) return Number.NEGATIVE_INFINITY
+        return floatBox.y - (barBox.y + barBox.height)
+    }
+    await expect.poll(gapOf).toBeGreaterThanOrEqual(YIELD_GAP_RANGE[0])
+    expect(await gapOf()).toBeLessThanOrEqual(YIELD_GAP_RANGE[1])
+
+    // 回位：Esc 关闭会话（条开即聚焦查询框，输入内 Esc = 本组件键面直关——
+    // 两包同契约），壳回开前原位（亚像素内相等）。不走 ✕ 钮：react 页查找条
+    // 钮面点按被宿主原生监听先收（合成 stop 拦不住，既有已知缺陷，不在本票面）
+    await page.keyboard.press('Escape')
+    await expect(bar).toHaveCount(0)
+    const floatAfter = await floatBar.boundingBox()
+    expect(Math.abs(floatAfter!.y - floatBefore!.y)).toBeLessThanOrEqual(0.5)
+}
+
+test('查找期对齐浮条让位：vue 页宿主壳下移到查找条下方，关闭回原位', async ({ page }) => {
+    await alignFloatYieldsToFindBar(page, '/')
+})
+
+test('查找期对齐浮条让位：react 页宿主壳下移到查找条下方，关闭回原位', async ({ page }) => {
+    await alignFloatYieldsToFindBar(page, REACT_PAGE_URL)
+})
