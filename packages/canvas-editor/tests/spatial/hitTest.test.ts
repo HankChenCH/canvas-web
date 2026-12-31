@@ -294,3 +294,90 @@ describe('锁定层命中过滤（canvas-web-layer-lock 工单 01）：locked �
         expect(hitTest(stacked, 1200, 1000, undefined, lockedBg)).toBeNull()
     })
 })
+
+describe('最小命中面（极小图层选中工单 20261231-b162）：屏幕域扩张矩形 ∪ 原矩形包含', () => {
+    /** 1×1 极小层 @ (100,100)：zoom 1 时扩张 6 场景 px → 命中带 [94,107] */
+    const tinyCanvas = () =>
+        doc([textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 1, height: 1 } })])
+
+    it('未传视口缩放保持精确矩形包含：扩张区不命中（既有调用缺省行为不变）', () => {
+        expect(hitTest(tinyCanvas(), 103, 100)).toBeNull()
+        expect(hitTest(tinyCanvas(), 100, 100)).toEqual(['layers', 0]) // 原盒照常命中
+    })
+
+    it('屏幕上小于 6px 命中面的图层：其扩张面内的点击可命中，带外不命中', () => {
+        expect(hitTest(tinyCanvas(), 103, 100, undefined, { zoom: 1 })).toEqual(['layers', 0])
+        expect(hitTest(tinyCanvas(), 110, 100, undefined, { zoom: 1 })).toBeNull() // 右界 100+1+6 = 107
+    })
+
+    it('扩张量按视口缩放折算：zoom 2 → 场景命中带收紧到 ±3', () => {
+        expect(hitTest(tinyCanvas(), 103, 100, undefined, { zoom: 2 })).toEqual(['layers', 0]) // 右界 104
+        expect(hitTest(tinyCanvas(), 106, 100, undefined, { zoom: 2 })).toBeNull()
+    })
+
+    it('最小命中像素可注入：0 关闭扩张、12 加宽命中带', () => {
+        expect(hitTest(tinyCanvas(), 103, 100, undefined, { zoom: 1, minHitScreenPx: 0 })).toBeNull()
+        expect(hitTest(tinyCanvas(), 110, 100, undefined, { zoom: 1, minHitScreenPx: 12 })).toEqual(['layers', 0])
+    })
+
+    it('两小层扩张命中重叠：取盒中心距命中点最近者', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 1, height: 1 } }),
+            textLayer({ position: { anchor: 'top-left', x: 110, y: 100 }, shape: { width: 1, height: 1 } }),
+        ])
+        // 中心 100.5 / 110.5：点 105 距左层 √(4.5²+0.5²)、距右层 √(5.5²+0.5²) → 左层
+        expect(hitTest(canvas, 105, 100, undefined, { zoom: 1 })).toEqual(['layers', 0])
+        expect(hitTest(canvas, 106, 100, undefined, { zoom: 1 })).toEqual(['layers', 1])
+    })
+
+    it('中心距同距落视觉序：数组尾（视觉最上层）胜', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 1, height: 1 } }),
+            textLayer({ position: { anchor: 'top-left', x: 110, y: 100 }, shape: { width: 1, height: 1 } }),
+        ])
+        // 点 105.5 距两中心均 √(5²+0.5²)：严格更小才替换 → 先遍历的数组尾胜出
+        expect(hitTest(canvas, 105.5, 100, undefined, { zoom: 1 })).toEqual(['layers', 1])
+    })
+
+    it('精确包含优先于他层扩张命中：原盒被点中的层不被近心扩张面夺走', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 0, y: 0 }, shape: { width: 100, height: 100 } }),
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 1, height: 1 } }),
+        ])
+        // (97,97) 在大层原盒内、亦在小层扩张面内：精确遍历先行命中大层
+        expect(hitTest(canvas, 97, 97, undefined, { zoom: 1 })).toEqual(['layers', 0])
+    })
+
+    it('锁定层扩张面同样退出命中面（穿透不变）；隐藏层同门', () => {
+        expect(hitTest(tinyCanvas(), 103, 100, undefined, { zoom: 1, lockedPaths: [['layers', 0]] })).toBeNull()
+        expect(hitTest(doc([textLayer({ visible: false, position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 1, height: 1 } })]), 103, 100, undefined, { zoom: 1 })).toBeNull()
+    })
+
+    it('底图豁免不受扩张影响：全幅底层自身盒扩张面不命中', () => {
+        const canvas = doc([imageLayer({ shape: { width: 2400, height: 1500 } })])
+        expect(hitTest(canvas, 5, 5, undefined, { zoom: 1 })).toBeNull()
+    })
+
+    it('零尺寸图层经扩张仍不可命中', () => {
+        const canvas = doc([textLayer({ shape: { width: 0, height: 100 } })])
+        expect(hitTest(canvas, 3, 50, undefined, { zoom: 1 })).toBeNull()
+    })
+})
+
+describe('命中面参与门（评审修复）：任一维屏幕尺寸低于命中面才参与扩张', () => {
+    it('任一维已达命中面的大层不参与扩张：近缘 5px 空点不命中（取消选中既有面回归）', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 100, height: 80 } }),
+        ])
+        expect(hitTest(canvas, 150, 140, undefined, { zoom: 1 })).toEqual(['layers', 0]) // 原盒内照常命中
+        expect(hitTest(canvas, 205, 140, undefined, { zoom: 1 })).toBeNull() // 右缘外 5px 空点：不因扩张被选中
+    })
+
+    it('细长条（300×1）短边侧外 3px 可命中：任一维低于命中面即获扩张（FR-2 主诉场景）', () => {
+        const canvas = doc([
+            textLayer({ position: { anchor: 'top-left', x: 100, y: 100 }, shape: { width: 300, height: 1 } }),
+        ])
+        expect(hitTest(canvas, 250, 104, undefined, { zoom: 1 })).toEqual(['layers', 0]) // 底缘（短边侧）外 3px
+        expect(hitTest(canvas, 250, 120, undefined, { zoom: 1 })).toBeNull() // 命中带外（短边扩张界 107）
+    })
+})

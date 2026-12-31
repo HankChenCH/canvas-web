@@ -69,6 +69,12 @@ export interface ResizeGesture {
      * 位移；auto 标志采纳把本盒解析尺寸落地为声明值（首个位移事务）。
      */
     startBox: LayerBox
+    /**
+     * 聚合态标志（手势起点一次性判定）：起始盒屏幕尺寸低于柄聚合阈值时为
+     * true，本手势的柄拖拽一律等比缩放（聚合单柄 = 宽高同比例）。会话内定死
+     * ——中途缩放变化不翻标志（与 copyMode 的手势起点定死同构）。
+     */
+    collapsed: boolean
 }
 
 /**

@@ -28,6 +28,7 @@ export {
 // 底图豁免的全幅判定、头根进料与右键命中解析（canvas-background 工单 05）：命中
 // 豁免与「转为画布背景」转换门同门，绑定层不得自行手写几何判定
 export {
+    MIN_HIT_SCREEN_PX,
     baseImageCandidateAt,
     coversCanvas,
     headRootBox,
@@ -50,11 +51,14 @@ export {
     type SnapResolution,
 } from './snap'
 export {
+    HANDLE_COLLAPSE_SCREEN_PX,
     RESIZE_HANDLES,
     RESIZE_HANDLE_HIT_PX,
     RESIZE_MIN_SIZE_PX,
+    collapseTinyBoxHandles,
     handleResizesHeight,
     handleResizesWidth,
+    isBoxScreenTiny,
     proportionalDrivingAxis,
     resizeBox,
     resizeBoxProportional,

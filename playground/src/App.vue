@@ -538,7 +538,7 @@ const overlayPainter: OverlayPainter = (args) => {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     if (!args.doc) return
     applyViewportTransform(ctx, { dpr: args.dpr, zoom: args.viewport.zoom, x: args.viewport.x, y: args.viewport.y })
-    drawResourceMarkers(ctx, args.doc, (materializer?.state ?? {}) as ResourceState)
+    drawResourceMarkers(ctx, args.doc, (materializer?.state ?? {}) as ResourceState, args.viewport.zoom)
     drawFindMatches(ctx, editor, args)
     drawSelectionGizmo(ctx, editor, args)
     drawCreateRubberBand(ctx, editor, args)

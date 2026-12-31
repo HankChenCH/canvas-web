@@ -264,7 +264,7 @@ function ReactPage(): ReactNode {
                 x: args.viewport.x,
                 y: args.viewport.y,
             })
-            drawResourceMarkers(overlayCtx, args.doc, materializer.state)
+            drawResourceMarkers(overlayCtx, args.doc, materializer.state, args.viewport.zoom)
             drawFindMatches(overlayCtx, editor, args)
             drawSelectionGizmo(overlayCtx, editor, args)
             drawCreateRubberBand(overlayCtx, editor, args)

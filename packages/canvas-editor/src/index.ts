@@ -43,3 +43,10 @@ export type {
 // 纯函数的公共再出口：文本编辑 overlay 的字体族解析（工单 11）——与 loadCanvasFont
 // 同一派生，编辑中 textarea 与内容层 canvas 呈现同一字体；绑定层经内核取用
 export { canvasFontCssFamily } from '@hankchen/canvas-browser-renderer'
+// QR 可扫密度评估的公共再出口：绑定层按红线不得直连 browser-renderer，属性面板
+// 的 QR 密度提示经内核取用（canvasFontCssFamily 同门）——判定数据单点，双绑定零复制
+export {
+    QR_SCAN_MIN_PX_PER_MODULE,
+    assessQrScanDensity,
+    type QrScanDensity,
+} from '@hankchen/canvas-browser-renderer'

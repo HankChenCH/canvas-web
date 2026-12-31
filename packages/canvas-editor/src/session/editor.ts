@@ -59,8 +59,10 @@ import {
 } from '../spatial/snap'
 import { CREATE_DEAD_ZONE_SCREEN_PX, createRubberBandRect } from '../spatial/create'
 import {
+    collapseTinyBoxHandles,
     handleResizesHeight,
     handleResizesWidth,
+    isBoxScreenTiny,
     proportionalDrivingAxis,
     resizeBox,
     resizeBoxProportional,
@@ -576,14 +578,17 @@ export class EditorSession {
     /**
      * 场景点命中查询（不产生副作用）：在预览视图上执行——模板态表格的预览行
      * 可命中，命中路径经视图→文档映射落回模板子树身份（选中/属性编辑写文档）。
-     * 锁定集合（canvas-web-layer-lock 工单 01）随 ui 分支传入纯函数：锁定的根层
-     * 整子树退出命中面，selectAt/hoverAt/右键/双击全经此一条缝自动生效。
+     * 锁定集合（canvas-web-layer-lock 工单 01）与当前视口缩放随 ui 分支传入纯
+     * 函数：锁定的根层整子树退出命中面，selectAt/hoverAt/右键/双击全经此一条
+     * 缝自动生效；缩放启用屏幕域最小命中面（极小盒可直点，阈值缺省收口内核
+     * MIN_HIT_SCREEN_PX，判定细节见 spatial/hitTest）。
      */
     hitTest(sceneX: number, sceneY: number): LayerPath | null {
         const view = this.previewCanvas
         if (!view) return null
         const hit = hitTestAt(view, sceneX, sceneY, this.textPolicies, {
             lockedPaths: this.store.ui.lockedPaths,
+            zoom: this.store.ui.viewport.zoom,
         })
         if (hit === null) return null
         const docPath = viewPathToDocPath(view, hit)
@@ -840,12 +845,17 @@ export class EditorSession {
      * 路径处图层当前可用的八柄集合（gizmo 柄渲染与手势起点同缝）：角色权威
      * 过滤（行宽=表宽、格内容尺寸强同步面不可经柄改，语义见
      * spatial/resize.resizableAxesAt）+ 锁定子树不出柄（锁定层只画选中框，
-     * gizmo 同门——柄是变换入口，锁定=可定位不可变换）。
+     * gizmo 同门——柄是变换入口，锁定=可定位不可变换）+ 极小盒聚合折叠
+     * （屏幕尺寸低于阈值时仅右下单柄，判定与折叠在 spatial/resize 一处收口；
+     * 屏幕尺寸 = 盒 × 当前视口缩放，缩放起落即聚合/恢复双向）。
      */
     resizeHandlesAt(path: LayerPath | null): readonly ResizeHandle[] {
         const doc = this.store.doc
         if (!doc || path === null || this.isLocked(path)) return []
-        return resizeHandlesForPath(doc, path)
+        const handles = resizeHandlesForPath(doc, path)
+        const box = this.boxByPath(path)
+        if (!box) return handles
+        return collapseTinyBoxHandles(handles, box, this.store.ui.viewport.zoom)
     }
 
     /**
@@ -873,8 +883,11 @@ export class EditorSession {
      * 起点记录指针位置而非柄中心——位移以抓取点为基准，移动缘不跳到指针下
      * （与拖动保留抓取偏移同语义，两种主流做法中取不跳变侧）。
      * 已在手势中（拖动/缩放互斥）、路径或盒几何无法解析、路径落在锁定子树、
-     * 柄的任一作用轴不在角色可缩放面内（行上拖 e/w、格内容上任意柄）时返回
-     * false——gizmo 只渲染可用柄，此守卫兜其余手势来源（键盘/宿主直调）。
+     * 柄不在当前可用柄集（角色过滤 + 极小盒聚合折叠一条缝——聚合态只有右下
+     * 柄可抓，其余柄来源（键盘/宿主直调）同门拒绝）内时返回 false。
+     * 聚合态（起始盒屏幕尺寸低于柄聚合阈值）随会话记入 collapsed：本手势
+     * 拖拽一律等比缩放（聚合单柄 = 宽高同比例），判定在手势起点一次性定死；
+     * 零维盒无比例可参照，不进等比（回落自由）。
      */
     beginResize(path: LayerPath, handle: ResizeHandle, sceneX: number, sceneY: number): boolean {
         if (this.store.ui.drag || this.store.ui.resize || this.store.ui.create) return false
@@ -882,12 +895,11 @@ export class EditorSession {
         if (!RESIZE_HANDLES.includes(handle)) return false
         const doc = this.store.doc
         if (!doc || resolveLayer(doc, path) === null) return false
-        const axes = resizableAxesAt(doc, path)
-        if (handleResizesWidth(handle) && !axes.width) return false
-        if (handleResizesHeight(handle) && !axes.height) return false
+        if (!this.resizeHandlesAt(path).includes(handle)) return false
         const box = this.boxByPath(path)
         if (!box) return false
-        this.store.setResize({ path, handle, startScene: { x: sceneX, y: sceneY }, startBox: box })
+        const collapsed = box.width > 0 && box.height > 0 && isBoxScreenTiny(box, this.store.ui.viewport.zoom)
+        this.store.setResize({ path, handle, startScene: { x: sceneX, y: sceneY }, startBox: box, collapsed })
         return true
     }
 
@@ -924,7 +936,9 @@ export class EditorSession {
      * 移较大轴、边中柄取被拖轴；派生维 = round(驱动维 × 短比)（钳后驱动维跟随，
      * 最小钳位随动）；对缘/对角固定照旧；吸附只在驱动轴移动缘候选（派生轴是算
      * 术产物不独立吸附，钳先于吸附同门）。等比模式双轴都落声明值（派生轴写算
-     * 术积并清 auto 标志），canonicalize 以驱动轴键收口。
+     * 术积并清 auto 标志），canonicalize 以驱动轴键收口。聚合态手势
+     * （collapsed，见 beginResize）是等比的第二入口：单柄拖拽恒等比，层型与
+     * Shift 均无关——同一求位与吸附通道（resizeBoxProportional）零分叉。
      */
     resizeTo(sceneX: number, sceneY: number, shift = false): void {
         const gesture = this.store.ui.resize
@@ -937,15 +951,13 @@ export class EditorSession {
         const widthActive = handleResizesWidth(gesture.handle)
         const heightActive = handleResizesHeight(gesture.handle)
         const axes = resizableAxesAt(doc, gesture.path)
+        // 等比模式两入口：聚合态手势起点已定死等比（单柄拖拽 = 宽高同比例，
+        // 层型/修饰键无关——beginResize 已保证双轴皆可写与非零起始盒）；Shift
+        // 仅图片层的既有等比入口语义不变
         const proportionalDriving =
-            shift
-            && current.type === 'ImageLayer'
-            && gesture.startBox.width > 0
-            && gesture.startBox.height > 0
-            && axes.width
-            && axes.height
-            ? proportionalDrivingAxis(gesture.handle, dx, dy)
-            : null
+            gesture.collapsed || (shift && current.type === 'ImageLayer' && gesture.startBox.width > 0 && gesture.startBox.height > 0 && axes.width && axes.height)
+                ? proportionalDrivingAxis(gesture.handle, dx, dy)
+                : null
         const resolution = resolveSnapPoints(
             proportionalDriving !== null
                 ? resizeProportionalSnapPoints(gesture.startBox, gesture.handle, proportionalDriving, dx, dy)
