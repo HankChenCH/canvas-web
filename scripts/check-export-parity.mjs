@@ -46,6 +46,12 @@ const SPEC_ASSIGNED = [
     symbols: ["useDocumentExchange", "DocumentCodec", "DocumentExchange"],
     reason: "spec 20261201-d840 FR-9/实现决策 4：文档交换 hooks 是 react 绑定职责（hooks 形态暴露内核既有交换面），vue 宿主直接调 EditorSession 门面，spec 不要求 vue 侧 composable",
   },
+  {
+    subpath: "./canvas",
+    side: "vue",
+    symbols: ["ExpressionMagnifier"],
+    reason: "spec 20261231-2f46 实现决策 5：放大浮层仅落 vue 绑定层（canvas-editor-vue），react 绑定不镜像该组件（显式单侧指派）；溯源补记：单侧承载先前由票 20261231-b0e9 改动面行落实，spec 显式指派句见 20270101-622a 收口补记",
+  },
 ];
 
 const problems = [];
