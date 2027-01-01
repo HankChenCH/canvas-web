@@ -166,6 +166,7 @@ defineExpose({
             :key="editing.join('\u001f')"
             ref="textareaRef"
             class="cn-text-overlay__textarea"
+            style="overflow: auto"
             :style="style"
             :wrap="style.whiteSpace === 'pre' ? 'off' : 'soft'"
             spellcheck="false"
@@ -224,7 +225,9 @@ defineExpose({
     border: 0;
     outline: none;
     resize: none;
-    overflow: hidden;
+    /* 禁滚改超内容可滚的滚动通道声明在模板内联（overflow: auto）：源文超出
+       可视区可原生滚动，画布滚轮桥对文本录入元素让路（CanvasSurface onWheel）；
+       内联是本组件族在 jsdom 的可断言面（scoped 样式表不进测试环境） */
     background: transparent;
     /* 盒背景/边框由内容层 canvas 照常绘制（内容层只跳绘文字），textarea 透明叠放 */
     user-select: text;

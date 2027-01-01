@@ -142,6 +142,7 @@ import {
     type MovedSubtreeRef,
 } from '../editing/tableEditing'
 import { EditorStore, type DocRecipe, type DragGesture, type EditorChange, type TransactOptions } from './store'
+import { withDisplayFit } from './displayFit'
 import { ARM_CREATE_LAYER_TYPES, type EditorShortcutAction } from './shortcuts'
 import {
     parseCanvasEditorState,
@@ -381,7 +382,7 @@ export class EditorSession {
     private cancelFrame: (() => void) | null = null
     private readonly unsubscribeStore: () => void
     /**
-     * 预览视图 memo（决策 2026-09）：模板态表格实例化一行预览行的文档衍生画布，
+     * 预览视图 memo（决策 2026-09）：模板预览 + 显示适配两段变换的文档衍生画布，
      * 画布渲染/命中/导出消费，永不写回 graph（红线 3 延伸）。Canvas 不可变 +
      * 结构共享，doc 引用相等即视图仍有效（与 skipContent 的引用比较同纪律）。
      */
@@ -477,13 +478,14 @@ export class EditorSession {
     /**
      * 预览视图（只读衍生）：模板态表格在视图中获得一行预览行（文本格 = 表达式
      * 原文、标记图片/二维码格走占位盒），渲染/命中/导出据此呈现「一行输出效果」；
-     * 文档本身不被改写。宿主（如导出）与内核内部共用同一 memo。
+     * 表达式标记文本层再过显示适配（源文超盒时缩小显示字号至容纳，盒几何钉定，
+     * 静态层引用原样）。文档本身不被改写。宿主（如导出）与内核内部共用同一 memo。
      */
     get previewCanvas(): Canvas | null {
         const doc = this.store.doc
         if (doc === null) return null
         if (doc !== this.previewSource) {
-            this.previewValue = withTemplatePreview(doc, this.textPolicies)
+            this.previewValue = withDisplayFit(withTemplatePreview(doc, this.textPolicies), this.textPolicies)
             this.previewSource = doc
         }
         return this.previewValue
