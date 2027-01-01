@@ -50,7 +50,7 @@ const SPEC_ASSIGNED = [
     subpath: "./canvas",
     side: "vue",
     symbols: ["ExpressionMagnifier"],
-    reason: "spec 20261231-2f46 实现决策 5：放大浮层是编辑器绑定层新组件（悬停/选中触发的表达式源文浮层）；单侧承载由票 20261231-b0e9 改动面行指派 canvas-editor-vue 包，spec 未要求 react 绑定镜像该组件",
+    reason: "spec 20261231-2f46 实现决策 5：放大浮层仅落 vue 绑定层（canvas-editor-vue），react 绑定不镜像该组件（显式单侧指派）；溯源补记：单侧承载先前由票 20261231-b0e9 改动面行落实，spec 显式指派句见 20270101-622a 收口补记",
   },
 ];
 
