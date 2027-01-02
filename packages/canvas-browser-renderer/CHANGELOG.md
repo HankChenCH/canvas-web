@@ -2,6 +2,12 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 3.1.0 - 2027-01-02
+
+- QR 可扫密度评估纯函数公共导出（spec `20261231-566c` / 票 `20261231-905e`）：新增 `src/qrDensity.ts` 并由根出口导出 `assessQrScanDensity`、`QR_SCAN_MIN_PX_PER_MODULE`（缺省 2px/模块）及 `QrScanDensity` 类型，依据 `qrModuleMatrix` 模块数与 `zoom` 输出每模块屏幕像素、可扫性及屏幕/文档双域建议最小盒宽
+- 极小图层失败标识保底绘制（spec `20261231-566c` / 票 `20261231-905e`）：`markers.ts` 对极小盒失败标识按屏幕域最小 6px 保底折算绘制，保证低缩放下失败状态可辨识
+- 许可协议变更（`a7a304f` + 票 `20270101-f2e4` 包内同步）：许可协议由 MIT 切换至 MITNC-1.1（`package.json` `license` 字段为 `"SEE LICENSE IN LICENSE"`，包内 `LICENSE` 同步至 MITNC-1.1 全文）
+
 ## 3.0.0 - 2026-12-01
 
 - **Breaking**：`Canvas2DBackend.setImage(src, image)` 改名 `putImage`，签名不变、同参同行为——`setImage` 名归核心包 `@hankchen/canvas` 的字节登记缝（`setImage(key, data: Uint8Array)`），消解两包装配缝同名异义（registry 类型缝隙，need 20261201-0a77）：宿主照任一 README 最小用法装 latest 组合不再 TS2345
