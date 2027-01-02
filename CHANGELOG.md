@@ -2,9 +2,9 @@
 
 本仓全部显著变更记录于此（按包分节，自 v2.2.2 起记录；此前发布见 git tag 与 npm）。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [v2.3.0 / v3.1.0 / v1.1.0] - 2027-01-02
+## [v2.3.0 / v3.1.0 / v1.1.1] - 2027-01-02
 
-> spec 20270101-aea6 round 1（票 `20270101-f2e4`）：三设计器功能（浮层视口适配 `20261231-b004`、极小图层可用性 `20261231-566c`、表达式文本显示自适应 `20261231-2f46`）四包同轮发版。依赖拓扑发版顺序：`@hankchen/canvas-browser-renderer@3.1.0` → `@hankchen/canvas-editor@2.3.0`（再出口 renderer 新增的 `assessQrScanDensity`）→ `@hankchen/canvas-editor-vue@2.3.0` → `@hankchen/canvas-editor-react@1.1.0`。`@hankchen/canvas`（`js-canvas`）零改动、零 tag、零重发。
+> spec 20270101-aea6 round 1（票 `20270101-f2e4`）：三设计器功能（浮层视口适配 `20261231-b004`、极小图层可用性 `20261231-566c`、表达式文本显示自适应 `20261231-2f46`）四包同轮发版。依赖拓扑发版顺序：`@hankchen/canvas-browser-renderer@3.1.0` → `@hankchen/canvas-editor@2.3.0`（再出口 renderer 新增的 `assessQrScanDensity`）→ `@hankchen/canvas-editor-vue@2.3.0` → `@hankchen/canvas-editor-react@1.1.1`（原拟发 `1.1.0` 触发 npm 服务端隐式审核暂存卡死，经用户显式拍板改发 `1.1.1`）。`@hankchen/canvas`（`js-canvas`）零改动、零 tag、零重发。
 
 ### @hankchen/canvas-browser-renderer（3.0.0 → 3.1.0）
 
@@ -28,8 +28,9 @@
 - ADR 0007 内联副本换新与依赖升级：发布面依赖 `@hankchen/canvas-editor` 由 `workspace:^` 改写为 `^2.3.0`——workspace 全量重建使 `dist/*.js` 中值内联的 `@hankchen/canvas-editor` 与 `@hankchen/canvas-browser-renderer` 模块同步更新（含 `assessQrScanDensity` / `QR_SCAN_MIN_PX_PER_MODULE` 与 11 表达式函数建议表/补全候选），`displayFit`、最小命中面（`hitTest`）、柄聚合（`resizeHandlesAt`）经声明的 `canvas-editor@^2.3.0` 运行时实例生效
 - 范围外随发许可变更（`a7a304f` + 票 `20270101-f2e4`）：`package.json` `license` 字段由 `"MIT"` 变更为 `"SEE LICENSE IN LICENSE"`，包内 `LICENSE` 同步更新为 MITNC-1.1 全文
 
-### @hankchen/canvas-editor-react（1.0.2 → 1.1.0）
+### @hankchen/canvas-editor-react（1.0.2 → 1.1.1）
 
+- 版本决策：`1.1.0` 于 `2027-01-02 13:16:30 UTC` 提交后触发 npm 服务端隐式审核暂存卡死（超 69 分钟仍返回 404、重发报 `409 Conflict - Cannot publish over previously staged version "1.1.0"`，命中 `npm/cli#9889`），经用户显式拍板改发 `1.1.1` 立即解阻（内容面与 `1.1.0` 完全一致）
 - 极小图层 QR 密度提示与聚合柄消费（spec `20261231-566c` / 票 `20261231-b162`、`20261231-905e` / `d052d85`）：`PropertyPanel.tsx` 静态 QR 值字段旁镜像密度提示与建议最小盒尺寸（超容量异常降级无提示、`visibleSections` 依赖收窄为 `viewport.zoom`），画布挂载面钉死极小盒单柄选中契约
 - 依赖升级与 ADR 0007 内联副本换新：发布面依赖 `@hankchen/canvas-editor` 由 `workspace:^` 改写为 `^2.3.0`——workspace 全量重建使 `dist/*.js` 中值内联模块同步更新（含 `assessQrScanDensity` / `QR_SCAN_MIN_PX_PER_MODULE` 与 11 表达式函数建议表/补全候选），`displayFit`、最小命中面（`hitTest`）、柄聚合（`resizeHandlesAt`）经声明的 `canvas-editor@^2.3.0` 运行时实例生效（注：按 spec `20261231-2f46` 实现决策 5，`ExpressionMagnifier` 单侧归属 vue 包，react 不镜像；`b004` 浮层视口适配仅落于 vue 包）
 - 范围外随发变更：`ContextMenu` 改用原生 `addEventListener('pointerdown', stopPropagation)` 修复 React 合成事件委托导致菜单项点击失效（spec `20261201-359b` / 票 `20261201-e11b` / `3881949`、`ef977e8`，合入于 `1.0.2` 发版之后）；许可协议变更为 MITNC-1.1（`a7a304f` 改 `package.json` `license` 为 `"SEE LICENSE IN LICENSE"` + 票 `20270101-f2e4` 同步包内 `LICENSE` 全文）
